@@ -3,7 +3,7 @@
 header{position:absolute;left:24px;top:22px;z-index:3;pointer-events:none}h1{font-size:23px;margin:5px 0 9px}small.k{letter-spacing:2px;font-size:11px}p{font-size:13px;line-height:1.7;margin:4px 0}#status{color:#7a5b33}
 aside{position:absolute;right:20px;top:22px;width:270px;max-height:calc(100vh - 44px);overflow:auto;z-index:3;background:#faf8f2ed;padding:18px;border-radius:14px;box-shadow:0 10px 40px #403b2815}
 button,select{font:inherit;font-size:13px;padding:8px 11px;border:1px solid #cbc5b9;border-radius:7px;background:#fffdf7;color:#403c31;cursor:pointer}button:hover{background:#f1ece0}button.on{background:#403c31;color:#fff}canvas:focus{outline:none}
-nav{display:flex;gap:6px;flex-wrap:wrap}label{display:block;font-size:13px;margin:9px 0}label.sub{margin-left:20px}h2{font-size:11px;letter-spacing:1.5px;color:#8a8474;margin:16px 0 4px;font-weight:600}#options select{max-width:100%;margin-top:4px}.person{background:#3d3a30d9;color:#fff}input{accent-color:#71694e}.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}label{display:block;font-size:13px;margin:9px 0}label.sub{margin-left:20px}h2{font-size:11px;letter-spacing:1.5px;color:#8a8474;margin:16px 0 4px;font-weight:600}#options select{max-width:100%;margin-top:4px}.person{background:#3d3a30d9;color:#fff}body.walking header{display:none}body.evening header{color:#e8e4da}body.evening #status{color:#d8b98a}input{accent-color:#71694e}.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 details{font-size:12px;line-height:1.75;margin-top:14px}summary{cursor:pointer;font-weight:600}details ul{padding-left:16px;margin:6px 0}
 footer{position:absolute;bottom:18px;left:24px;z-index:3;font-size:12px;background:#faf8f2dc;padding:10px 12px;border-radius:8px}
 canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-index:2}
@@ -22,6 +22,8 @@ canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-ind
 <label>TV 벽 마감 <select id="finish"><option value="white">화이트 + 사비석 하부 단</option><option value="stone">벽 전체 사비석 느낌</option></select></label>
 <label>조리대 높이 <select id="height"><option value="0.9">900 mm</option><option value="0.93">930 mm</option></select></label>
 <h2>표시</h2>
+<label>시간 <select id="time"><option value="day">낮 (햇빛)</option><option value="pendant">저녁 · 펜던트만</option><option value="bar">저녁 · 펜던트 + 홈바 간접등</option><option value="evening">저녁 · 매입등까지 전체</option></select></label>
+<label><input id="hq" type="checkbox" checked> 고품질 음영 (느리면 끄기)</label>
 <label><input id="people" type="checkbox" checked> 인물 (162 / 181 cm)</label>
 <label><input id="walls" type="checkbox" checked> 벽체</label>
 <label><input id="ceiling" type="checkbox"> 천장</label>
@@ -33,6 +35,8 @@ canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-ind
 <li>확정 반영: 주방 바닥 마루, 주방 입구 우드 기둥, 파우더룸 요청 시안(스텐 상판·큰 거울·깊이 300 단), 층고 2,273</li>
 <li>선택 가능: 거실 도어 ALT 1~5, 상부장 1~5/없음, 기둥·패브릭, TV 벽 마감, 조리대 높이</li>
 <li>걸어다니기: 벽·키 큰 가구·닫힌 문은 통과할 수 없음. 문은 종류대로(여닫이/슬라이딩) 움직임</li>
+<li>리얼리티: 절차적 텍스처(마루 결·사비석·스텐 헤어라인), 접촉 음영(GTAO), 낮/저녁 조명. 매입등 위치는 조명회로도 기준, 밝기는 연출값</li>
+<li>가구: 가구 리스트의 제품 규격(소파·식탁·의자·침대·책상·TV·냉장고·워시타워·와인셀러 등)으로 모델링. 거실장·공기청정기 위치와 펜던트 지름은 추정, 쇼케이스 2개는 위치를 몰라 제외</li>
 <li>가구·창 높이·문 높이·중창 크기는 추정</li>
 </ul>실측·시공용 도면이 아닙니다.</details>
 </aside>

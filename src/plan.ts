@@ -6,7 +6,8 @@
 
 export type MatKey =
   | 'wall' | 'wood' | 'oak' | 'white' | 'metal' | 'black' | 'cloth' | 'rug' | 'frame'
-  | 'tile' | 'stone' | 'glass' | 'fabric' | 'mirror' | 'rattan' | 'weave' | 'frost' | 'led';
+  | 'tile' | 'stone' | 'glass' | 'fabric' | 'mirror' | 'rattan' | 'weave' | 'frost' | 'led'
+  | 'leaf' | 'pot' | 'linen' | 'screen' | 'book' | 'ash' | 'teak' | 'blue' | 'ledbar' | 'shade';
 
 export type Layer = 'base' | 'counter' | 'led';
 
@@ -42,7 +43,8 @@ export interface Wall {
 export interface Opt { g: string; v: string }
 
 export type Part =
-  | { kind: 'box'; name: string; p: [number, number, number]; s: [number, number, number]; mat: MatKey; rot?: [number, number, number]; layer?: Layer; tag?: string; opt?: Opt }
+  | { kind: 'box'; name: string; p: [number, number, number]; s: [number, number, number]; mat: MatKey; rot?: [number, number, number]; layer?: Layer; tag?: string; opt?: Opt; /** 모서리 라운드 반경(m) */ round?: number; /** 평면상 모서리 반경(m): 위에서 봤을 때 둥근 상판 */ corner?: number }
+  | { kind: 'sph'; name: string; p: [number, number, number]; r: number; mat: MatKey; scale?: [number, number, number]; layer?: Layer; opt?: Opt }
   | { kind: 'cyl'; name: string; p: [number, number, number]; r: number; h: number; mat: MatKey; rot?: [number, number, number]; layer?: Layer; opt?: Opt };
 
 export interface OptionDef { id: string; label: string; choices: { v: string; label: string }[]; initial: string }
@@ -63,11 +65,21 @@ export interface Door {
   opt?: Opt;
 }
 
+/** 천장 조명. fixtures = 보이는 매입등 위치, lamps = 실제로 빛을 내는 광원(성능 때문에 방마다 1~2개로 묶음) */
+export interface Lighting {
+  fixtures: [number, number][];
+  lamps: { x: number; z: number; y?: number; power?: number; warm?: boolean; group?: 'pendant' | 'bar' | 'down' }[];
+}
+/** 속커튼: from→to 선을 따라 주름진 천 */
+export interface Curtain { from: [number, number]; to: [number, number] }
+
 export interface Person { name: string; height: number; x: number; z: number; face: number; top: string; bottom: string }
 
 export interface Plan {
   people: Person[];
   doors: Door[];
+  lighting: Lighting;
+  curtains: Curtain[];
   /** 걸어다니기 시작 위치와 바라보는 방향(라디안, 0 = 주방 쪽) */
   walkStart: { x: number; z: number; yaw: number };
   title: string;
@@ -98,6 +110,10 @@ const bx = (name: string, x0: number, y0: number, x1: number, y1: number, bottom
 const cy = (name: string, x: number, y: number, yc: number, r: number, h: number, mat: MatKey, extra: Partial<Extract<Part, { kind: 'cyl' }>> = {}): Part =>
   ({ kind: 'cyl', name, p: [X(x), yc, Z(y)], r, h, mat, ...extra });
 
+const sp = (name: string, x: number, y: number, yc: number, r: number, mat: MatKey, scale?: [number, number, number]): Part =>
+  ({ kind: 'sph', name, p: [X(x), yc, Z(y)], r, mat, scale });
+const P2 = (x: number, y: number): [number, number] => [X(x), Z(y)];
+
 const room = (name: string, x0: number, y0: number, x1: number, y1: number, floor: Room['floor'], label = true, dim?: string): Room =>
   ({ name, x: [X(x0), X(x1)], z: [Z(y0), Z(y1)], floor, label, dim });
 
@@ -119,14 +135,19 @@ const GAP = { sill: 0, height: H };         // 문 없이 트인 개구부
 
 // ── 가구 묶음 ────────────────────────────────────────────────
 function chair(cx: number, cy_: number, face: 1 | -1): Part[] {
-  // 캔틸레버 체어 (검정 시트 + 스틸 프레임), face = 테이블 쪽 x 방향
-  return [
-    bx('식탁 의자 시트', cx - 24, cy_ - 24, cx + 24, cy_ + 24, 0.43, 0.05, 'black'),
-    bx('식탁 의자 등받이', cx - face * 26 - 3, cy_ - 24, cx - face * 26 + 3, cy_ + 24, 0.45, 0.42, 'black'),
-    bx('식탁 의자 프레임', cx - 24, cy_ - 24, cx + 24, cy_ + 24, 0.0, 0.02, 'metal'),
-    bx('식탁 의자 프레임', cx + face * 22 - 1.5, cy_ - 24, cx + face * 22 + 1.5, cy_ - 21, 0.02, 0.41, 'metal'),
-    bx('식탁 의자 프레임', cx + face * 22 - 1.5, cy_ + 21, cx + face * 22 + 1.5, cy_ + 24, 0.02, 0.41, 'metal'),
+  // 식탁 의자: 가구 리스트 규격 500 × 590 × 920, 좌판 높이 480. 검정 프레임 + 엮은 좌판. face = 테이블 쪽 x 방향
+  const hw = 34, hd = 29, back = cx - face * hw;           // px (깊이 590, 폭 500)
+  const out: Part[] = [
+    bx('식탁 의자 좌판', cx - hw + 5, cy_ - hd + 3, cx + hw - 3, cy_ + hd - 3, 0.44, 0.04, 'weave', { round: 0.015 }),
+    bx('식탁 의자 등받이', back - 2, cy_ - hd, back + 2, cy_ + hd, 0.74, 0.18, 'black', { round: 0.018 }),
+    bx('식탁 의자 팔걸이', back, cy_ - hd - 1, cx + face * 6, cy_ - hd + 2, 0.71, 0.03, 'black'),
+    bx('식탁 의자 팔걸이', back, cy_ + hd - 2, cx + face * 6, cy_ + hd + 1, 0.71, 0.03, 'black'),
   ];
+  for (const sy of [-1, 1]) {
+    out.push(cy('식탁 의자 다리', back + face * 2, cy_ + sy * (hd - 2), 0.46, 0.016, 0.92, 'black'));
+    out.push(cy('식탁 의자 다리', cx + face * (hw - 6), cy_ + sy * (hd - 4), 0.22, 0.016, 0.44, 'black'));
+  }
+  return out;
 }
 
 function officeChair(cx: number, cy_: number): Part[] {
@@ -147,6 +168,15 @@ function upperCabinet(v: string): Part[] {
   const x0 = 839, x1 = 1011, y0 = 230, y1 = 268, bottom = 1.45, h = 0.38;
   const mid = (x0 + x1) / 2;
   const body: MatKey = v === '3' ? 'black' : v === '4' ? 'white' : 'oak';
+  if (v === '6') {            // 12/27 기록: 우드 프레임 + 모루유리 슬라이딩, 안에 그릇이 비쳐 보임
+    const o: Part[] = [bx('상부장 6 뒷판', x0, y0, x1, y0 + 1, bottom, h, 'oak', { opt })];
+    for (const [a, b_, c, d] of [[x0, x1, bottom, 0.02], [x0, x1, bottom + h - 0.02, 0.02]] as const) o.push(bx('상부장 6 프레임', a, y0, b_, y1, c, d, 'oak', { opt }));
+    for (const x of [x0, x1 - 2.3]) o.push(bx('상부장 6 프레임', x, y0, x + 2.3, y1, bottom, h, 'oak', { opt }));
+    o.push(bx('모루유리 슬라이딩 도어', x0 + 2, y1 - 3, mid + 3, y1 - 2, bottom + 0.02, h - 0.04, 'frost', { opt }), bx('모루유리 슬라이딩 도어', mid - 3, y1 - 1.5, x1 - 2, y1 - 0.5, bottom + 0.02, h - 0.04, 'frost', { opt }));
+    for (let i = 0; i < 6; i++) o.push(cy('그릇', x0 + 18 + i * 27, y0 + 18, bottom + 0.05 + (i % 2) * 0.02, 0.07 - (i % 3) * 0.012, 0.06 + (i % 2) * 0.04, 'white', { opt }));
+    for (const x of [x0 + 10, x1 - 10]) o.push(cy('원형 손잡이', x, y1, bottom + h / 2, 0.014, 0.01, 'metal', { opt, rot: [Math.PI / 2, 0, 0] }));
+    return o;
+  }
   const out: Part[] = [bx(`상부장 ${v} 몸통`, x0, y0, x1, y1 - 2, bottom, h, body, { opt })];
   const door = (a: number, b: number, mat: MatKey, name: string) => out.push(bx(name, a, y1 - 2, b, y1, bottom + 0.02, h - 0.04, mat, { opt }));
   if (v === '1') {            // 간살 도어 2짝
@@ -243,12 +273,34 @@ export const PLAN: Plan = {
   parts: [
     // ── 거실 ──
     bx('TV 벽 마감', 590, 770, 593, 1186, 0, H, 'white', { tag: 'artwall' }),
-    bx('TV', 593, 890, 597, 1050, 0.95, 0.8, 'black'),
+    bx('TV 77인치 (1,723 × 993)', 593, 856, 597, 1054, 0.8, 0.993, 'screen'),
+    bx('TV 베젤', 592.6, 855.4, 596, 1054.6, 0.795, 1.003, 'black'),
     bx('사비석 느낌 하부 단', 593, 760, 635, 1150, 0, 0.12, 'stone'),
-    bx('러그', 640, 830, 900, 1110, 0.005, 0.015, 'rug'),
-    bx('소파 본체', 985, 790, 1105, 1170, 0, 0.4, 'cloth'),
-    bx('소파 등받이', 1075, 790, 1105, 1170, 0.4, 0.4, 'cloth'),
-    bx('소파 카우치', 925, 805, 985, 945, 0, 0.4, 'cloth'),
+    bx('러그', 650, 820, 975, 1130, 0.004, 0.018, 'rug', { round: 0.008 }),
+    // 소파: 모듈 4개 (코너 1,020 + 중간 1,000 × 2 일렬, 코너 1개는 카우치처럼 앞으로). 깊이 1,020 · 높이 800
+    ...[[800, 917, '코너'], [917, 1032, '중간'], [1032, 1147, '중간']].flatMap(([y0, y1, n]) => [
+      bx(`소파 ${n} 모듈 베이스`, 1018, y0 as number, 1135, y1 as number, 0.03, 0.22, 'cloth', { round: 0.06 }),
+      bx(`소파 ${n} 모듈 방석`, 1016, (y0 as number) + 1, 1108, (y1 as number) - 1, 0.24, 0.2, 'cloth', { round: 0.09 }),
+      bx(`소파 ${n} 모듈 등받이`, 1100, (y0 as number) + 1, 1135, (y1 as number) - 1, 0.3, 0.5, 'cloth', { round: 0.1 }),
+    ]),
+    bx('소파 코너 팔걸이', 1018, 792, 1135, 818, 0.03, 0.62, 'cloth', { round: 0.09 }),
+    bx('소파 코너 모듈 베이스 (카우치)', 901, 800, 1018, 917, 0.03, 0.22, 'cloth', { round: 0.06 }),
+    bx('소파 코너 모듈 방석 (카우치)', 903, 802, 1018, 915, 0.24, 0.2, 'cloth', { round: 0.09 }),
+    bx('쿠션', 1084, 1095, 1104, 1138, 0.45, 0.32, 'linen', { round: 0.07, rot: [0, 0.3, 0.25] }),
+    bx('담요', 915, 835, 975, 900, 0.445, 0.025, 'linen', { round: 0.01 }),
+    // 사이드 테이블과 소품
+    cy('사이드 테이블 (Ø500 × 442, 하늘색)', 960, 1010, 0.42, 0.25, 0.045, 'blue'),
+    cy('사이드 테이블 다리', 960, 1010, 0.2, 0.09, 0.4, 'blue'),
+    cy('사이드 테이블 받침', 960, 1010, 0.015, 0.19, 0.03, 'blue'),
+    cy('머그', 953, 1004, 0.49, 0.04, 0.09, 'white'),
+    // 거실장 · 공기청정기 (위치는 추정)
+    bx('거실장 (900 × 370 × 770, 블루)', 1096, 1215, 1138, 1318, 0, 0.77, 'blue'),
+    cy('테이블 조명 갓 (Ø270 × 350)', 1117, 1245, 1.02, 0.135, 0.12, 'shade'), cy('테이블 조명 대', 1117, 1245, 0.86, 0.03, 0.2, 'white'),
+    cy('공기청정기 (265 × 265 × 1,120)', 620, 1350, 0.56, 0.1325, 1.12, 'cloth'),
+    cy('화분', 625, 780, 0.2, 0.17, 0.4, 'pot'),
+    sp('몬스테라', 625, 780, 0.95, 0.38, 'leaf', [1, 1.25, 1]),
+    sp('몬스테라', 636, 770, 1.3, 0.24, 'leaf', [1, 1.3, 1]),
+    cy('화분 줄기', 625, 780, 0.55, 0.02, 0.5, 'leaf'),
     cy('실링팬 모터', 843, 921, H - 0.1, 0.1, 0.17, 'white'),
     ...[0, 1, 2].map(i => {
       const a = (i * Math.PI * 2) / 3;
@@ -264,23 +316,50 @@ export const PLAN: Plan = {
     bx('주방 입구 패브릭', 669, 582, 741, 584, 0.85, H - 0.2 - 0.85, 'fabric', { opt: optFabric }),
 
     // ── 다이닝 · 홈바 ──
-    bx('다이닝 테이블 상판', 858, 388, 990, 570, 0.7, 0.05, 'oak'),
-    bx('다이닝 테이블 다리', 895, 440, 953, 518, 0, 0.7, 'oak'),
-    ...chair(822, 479, 1), ...chair(1026, 479, -1),
-    cy('펜던트 케이블', 924, 479, H - 0.3, 0.006, 0.6, 'black'),
-    cy('펜던트 (개념 형상)', 924, 479, 1.6, 0.3, 0.16, 'fabric'),
+    // 식탁 1,540 × 1,130 × 740: 둥근 애쉬 상판 + 원형 타공 받침
+    bx('식탁 상판 (1,540 × 1,130)', 859, 391, 989, 567, 0.69, 0.05, 'ash', { corner: 0.32 }),
+    bx('식탁 받침', 893, 440, 955, 446, 0, 0.69, 'ash'), bx('식탁 받침', 893, 512, 955, 518, 0, 0.69, 'ash'),
+    bx('식탁 받침 가로대', 920, 446, 928, 512, 0, 0.69, 'ash'),
+    bx('식탁 하부 유리 선반', 898, 452, 950, 506, 0.28, 0.01, 'glass'),
+    ...chair(815, 479, 1), ...chair(1033, 479, -1),
+    // 펜던트: 큰 것 / 작은 것 (지름은 추정). 갓 두 장 + 아래 검은 원통
+    ...(['large', 'small'] as const).flatMap(v => {
+      const r = v === 'large' ? 0.33 : 0.21, opt = { g: 'pendant', v };
+      return [
+        cy('펜던트 케이블', 924, 479, (H + 1.62) / 2, 0.005, H - 1.62, 'black', { opt }),
+        cy('펜던트 갓 (위)', 924, 479, 1.6, r * 0.72, 0.02, 'shade', { opt }),
+        cy('펜던트 갓 (아래)', 924, 479, 1.54, r, 0.022, 'shade', { opt }),
+        cy('펜던트 원통', 924, 479, 1.44, 0.035, 0.16, 'black', { opt }),
+      ];
+    }),
+    cy('화병', 924, 440, 0.85, 0.045, 0.22, 'pot'), sp('화병 가지', 919, 438, 1.1, 0.075, 'leaf', [1, 1.5, 1]), sp('화병 가지', 930, 444, 1.16, 0.065, 'leaf', [1, 1.6, 1]), sp('화병 가지', 925, 434, 1.24, 0.05, 'leaf', [1, 1.7, 1]), cy('화병 줄기', 924, 440, 1.02, 0.006, 0.2, 'leaf'),
+    bx('커피 머신 (392 × 373 × 454)', 850, 238, 895, 281, 0.9, 0.454, 'metal', { round: 0.015 }), bx('커피 머신 그룹헤드', 862, 281, 884, 289, 1.08, 0.1, 'black'), cy('원두 호퍼', 862, 255, 1.39, 0.06, 0.08, 'black'),
+    bx('탄산수 제조기 (170 × 290 × 510)', 1040, 240, 1060, 273, 0.9, 0.51, 'metal', { round: 0.02 }),
+    ...[0, 1, 2].map(i => cy('컵', 808 + i * 9, 262, 1.39, 0.03, 0.07, 'white')),
+    ...[0, 1].map(i => cy('접시 더미', 815, 250 + i * 26, 1.71, 0.085, 0.04, 'white')),
+    bx('홈바 서랍 이음', 803, 300, 1075, 300.6, 0.43, 0.008, 'frame'),
+    ...[894, 985].map(x => bx('홈바 문 이음', x - 0.5, 300, x + 0.5, 300.6, 0, 0.86, 'frame')),
     bx('홈바 하부장', 803, 231, 1075, 300, 0, 0.86, 'oak', { layer: 'counter' }),
     bx('홈바 스텐 상판', 802, 230, 1076, 302, 0.86, 0.04, 'metal', { layer: 'counter' }),
     bx('홈바 스텐 뒷턱', 803, 229.5, 1075, 231, 0.9, 0.18, 'metal', { layer: 'counter' }),
     bx('홈바 스텐 선반', 802, 236, 838, 296, 1.35, 0.012, 'metal'),
     bx('홈바 스텐 선반', 802, 236, 838, 296, 1.68, 0.012, 'metal'),
-    bx('홈바 간접등', 806, 231, 1072, 234, H - 0.06, 0.015, 'led', { layer: 'led' }),
-    ...['1', '2', '3', '4', '5'].flatMap(upperCabinet),
+    bx('홈바 간접등', 806, 231, 1072, 234, H - 0.06, 0.015, 'ledbar', { layer: 'led' }),
+    bx('홈바 스텐 벽선반 (측면)', 802, 236, 806, 300, 1.35, 0.012, 'metal'),
+    ...['1', '2', '3', '4', '5', '6'].flatMap(upperCabinet),
     // 냉장고장
     bx('키큰장 (냉장고·김치냉장고)', 575, 235, 660, 583, 0, H - 0.02, 'white'),
-    bx('빌트인 냉장고', 660, 300, 662, 385, 0.05, 1.9, 'metal'),
-    bx('김치냉장고', 660, 395, 662, 470, 0.05, 1.9, 'metal'),
-    ...[300, 385, 470].map(y => bx('키큰장 문 이음', 660, y - 0.6, 661.5, y + 0.6, 0, H - 0.02, 'frame')),
+    // 냉장고 914 × 918 × 1,860 (실버 4도어): 거실 쪽 끝에 배치
+    bx('냉장고 (914 × 1,860)', 655, 470, 664, 575, 0.02, 1.86, 'metal'),
+    bx('냉장고 문 세로 이음', 664, 522, 664.6, 523, 0.02, 1.86, 'black'),
+    bx('냉장고 문 가로 이음', 664, 470, 664.6, 575, 0.78, 0.008, 'black'), bx('냉장고 문 가로 이음', 664, 470, 664.6, 575, 0.42, 0.008, 'black'),
+    bx('냉장고 디스펜서', 664, 485, 664.8, 505, 1.15, 0.3, 'black'),
+    bx('빌트인 오븐 (595 × 456)', 660, 330, 661.5, 398, 0.95, 0.456, 'black'),
+    ...[310, 390, 468].map(y => bx('키큰장 문 이음', 660, y - 0.6, 661.5, y + 0.6, 0, H - 0.02, 'frame')),
+    bx('키큰장 문 가로 이음', 660, 235, 661.5, 468, 1.9, 0.008, 'frame'),
+    // 와인셀러 500 × 510 × 610: 통로 끝 창 아래
+    bx('와인셀러 (500 × 510 × 610)', 633, 56, 690, 115, 0.12, 0.61, 'black'), bx('와인셀러 유리문', 636, 115, 687, 116, 0.15, 0.55, 'screen'),
+    bx('와인셀러 받침', 633, 56, 690, 115, 0, 0.12, 'white'),
 
     // ── 조리 공간 ──
     bx('주방 하부장', 223, 240, 555, 312, 0, 0.86, 'white', { layer: 'counter' }),
@@ -291,14 +370,18 @@ export const PLAN: Plan = {
     cy('폭포 수전', 492, 304, 1.02, 0.015, 0.24, 'metal', { layer: 'counter' }),
     bx('싱크대 간접등', 230, 312, 550, 314, 1.08, 0.012, 'led', { layer: 'led' }),
     bx('다용도실 수납', 55, 118, 105, 230, 0, 1.9, 'white'),
-    bx('세탁기 · 건조기 (직렬)', 868, 95, 972, 172, 0, 1.75, 'white'),
-    cy('세탁기 도어', 920, 173, 0.45, 0.2, 0.02, 'black', { rot: [Math.PI / 2, 0, 0] }),
-    cy('건조기 도어', 920, 173, 1.3, 0.2, 0.02, 'black', { rot: [Math.PI / 2, 0, 0] }),
+    bx('워시타워 (700 × 830 × 1,890)', 892, 84, 972, 179, 0, 1.89, 'cloth'),
+    cy('세탁기 도어', 932, 180, 0.5, 0.22, 0.02, 'black', { rot: [Math.PI / 2, 0, 0] }),
+    cy('건조기 도어', 932, 180, 1.4, 0.22, 0.02, 'black', { rot: [Math.PI / 2, 0, 0] }),
+    bx('음식물 처리기 (315 × 348 × 522)', 790, 100, 826, 140, 0, 0.522, 'white', { round: 0.03 }),
+    bx('로봇청소기 스테이션 (409 × 440 × 300)', 120, 118, 167, 168, 0, 0.3, 'white', { round: 0.02 }),
 
     // ── 서재 2 ──
-    bx('서재 2 책상', 230, 375, 320, 553, 0.7, 0.04, 'oak'),
-    bx('서재 2 책상 다리', 232, 377, 318, 383, 0, 0.7, 'oak'), bx('서재 2 책상 다리', 232, 545, 318, 551, 0, 0.7, 'oak'),
+    bx('아내 책상 (1,600 × 830 × 750)', 228, 372, 323, 556, 0.72, 0.03, 'white'),
+    ...[[240, 384], [311, 384], [240, 544], [311, 544]].map(([x, y]) => cy('책상 프레임', x, y, 0.36, 0.012, 0.72, 'metal')),
+    bx('책상 프레임 가로대', 240, 463, 311, 465, 0.3, 0.02, 'metal'),
     ...officeChair(352, 464),
+    bx('모니터', 236, 430, 240, 500, 0.86, 0.34, 'screen'), bx('모니터 받침', 236, 458, 252, 472, 0.74, 0.12, 'black'), bx('키보드', 262, 440, 280, 490, 0.74, 0.015, 'white'),
     bx('천장형 에어컨 (서재 2)', 318, 372, 455, 420, H - 0.04, 0.04, 'white'),
 
     // ── 안방 욕실 ──
@@ -308,6 +391,7 @@ export const PLAN: Plan = {
     bx('세면대 상판', 47, 378, 112, 457, 0.85, 0.03, 'stone'),
     bx('욕실 거울장', 46, 382, 56, 453, 1.1, 0.8, 'mirror'),
     ...toilet(47, 492, 105, 550),
+    bx('수건', 198, 400, 205, 440, 1.0, 0.5, 'linen', { round: 0.012 }),
 
     // ── 파우더룸 (요청 시안: 스텐 상판 + 큰 거울 + 깊이 300 단) ──
     bx('파우더룸 하부 단 (깊이 300)', 46, 600, 80, 788, 0, 0.3, 'metal'),
@@ -321,12 +405,19 @@ export const PLAN: Plan = {
     bx('파우더룸 간접등 (상)', 48, 620, 50, 786, H - 0.06, 0.012, 'led', { layer: 'led' }),
 
     // ── 안방 ──
-    bx('안방 붙박이장 (W 2,420)', 264, 712, 545, 790, 0, H - 0.02, 'white'),
-    ...[334, 404, 474].map(x => bx('붙박이장 문 이음', x - 0.6, 710.5, x + 0.6, 712, 0, H - 0.02, 'frame')),
-    bx('침대 프레임', 290, 862, 535, 1075, 0, 0.3, 'oak'),
-    bx('매트리스', 300, 868, 532, 1069, 0.3, 0.22, 'white'),
+    bx('복도 옷장 (W 1,800)', 293, 712, 500, 790, 0, H - 0.02, 'white'),
+    bx('스타일러 (600 × 605 × 1,960)', 222, 716, 291, 786, 0, 1.96, 'screen'),
+    bx('스타일러 상부 마감', 222, 716, 291, 790, 1.96, H - 1.98, 'white'),
+    ...[362, 431].map(x => bx('붙박이장 문 이음', x - 0.6, 710.5, x + 0.6, 712, 0, H - 0.02, 'frame')),
+    // 침대 2,020 × 2,100: 헤드 높이 1,100 · 발치 높이 550
+    bx('침대 프레임', 302, 853, 543, 1085, 0.08, 0.27, 'cloth', { round: 0.05 }),
+    bx('침대 헤드 (H 1,100)', 531, 853, 543, 1085, 0, 1.1, 'cloth', { round: 0.05 }),
+    bx('침대 풋보드 (H 550)', 302, 853, 309, 1085, 0, 0.55, 'cloth', { round: 0.03 }),
+    bx('매트리스', 310, 860, 530, 1078, 0.33, 0.22, 'white', { round: 0.07 }),
+    bx('이불', 308, 857, 468, 1081, 0.42, 0.16, 'linen', { round: 0.07 }),
+    
     bx('침대 헤드', 535, 862, 545, 1075, 0, 0.95, 'oak'),
-    bx('베개', 485, 885, 525, 955, 0.52, 0.1, 'cloth'), bx('베개', 485, 982, 525, 1052, 0.52, 0.1, 'cloth'),
+    bx('베개', 480, 880, 524, 955, 0.55, 0.13, 'white', { round: 0.06 }), bx('베개', 480, 983, 524, 1058, 0.55, 0.13, 'white', { round: 0.06 }),
     bx('천장형 에어컨 (안방)', 262, 1018, 402, 1072, H - 0.04, 0.04, 'white'),
     bx('안방 커튼박스 간접등', 48, 1088, 544, 1091, H - 0.03, 0.015, 'led', { layer: 'led' }),
     bx('발코니 수납장', 46, 1152, 140, 1279, 0, 2.0, 'white'), bx('발코니 수납장', 46, 1294, 140, 1381, 0, 2.0, 'white'),
@@ -334,15 +425,18 @@ export const PLAN: Plan = {
     // ── 입구방 (서재 1) ──
     bx('입구방 붙박이장 (W 1,800)', 1282, 745, 1488, 812, 0, H - 0.02, 'white'),
     ...[1350, 1420].map(x => bx('붙박이장 문 이음', x - 0.6, 812, x + 0.6, 813.5, 0, H - 0.02, 'frame')),
-    bx('입구방 책상', 1400, 962, 1488, 1140, 0.7, 0.04, 'oak'),
-    bx('입구방 책상 다리', 1402, 964, 1486, 970, 0, 0.7, 'oak'), bx('입구방 책상 다리', 1402, 1132, 1486, 1138, 0, 0.7, 'oak'),
+    bx('남편 책상 (1,600 × 800, 높이 조절)', 1396, 958, 1488, 1142, 0.71, 0.03, 'white'),
+    bx('책상 다리', 1420, 972, 1464, 980, 0, 0.71, 'white'), bx('책상 다리', 1420, 1120, 1464, 1128, 0, 0.71, 'white'),
+    bx('컴퓨터 본체 (400 × 200 × 500)', 1440, 1150, 1486, 1173, 0, 0.5, 'black'),
     ...officeChair(1368, 1050),
+    bx('모니터', 1478, 1015, 1482, 1085, 0.86, 0.34, 'screen'), bx('모니터 받침', 1466, 1043, 1482, 1057, 0.74, 0.12, 'black'), bx('키보드', 1438, 1025, 1456, 1075, 0.74, 0.015, 'white'),
+    ...[0, 1, 2, 3].map(i => bx('책', 1420 + i * 0, 975 + i * 5, 1480, 979 + i * 5, 0.74, 0.2 - i * 0.012, 'book')),
     bx('천장형 에어컨 (입구방)', 1258, 1148, 1398, 1205, H - 0.04, 0.04, 'white'),
 
     // ── 현관 ──
     bx('신발장', 1250, 392, 1290, 583, 0, H - 0.02, 'white'),
     bx('신발장 간접등', 1247, 395, 1249, 580, 0.25, 0.012, 'led', { layer: 'led' }),
-    bx('중문 상부 프레임', 1108, 594, 1249, 600, H - 0.06, 0.05, 'oak'),
+    
 
     // ── 거실 욕실 ──
     bx('커브 세면대', 1312, 462, 1382, 520, 0.55, 0.32, 'white'),
@@ -354,8 +448,8 @@ export const PLAN: Plan = {
   walkStart: { x: X(860), z: Z(1000), yaw: 0 },
   doors: [
     door('현관문', 'swing', 1208, 375, 1112, 375, { to: [1160, 300], mat: 'frame' }),
-    door('중문 (고정 쪽)', 'fixed', 1108, 597, 1180, 597, { ...FULLH, style: 'gansal', bars: 'h', handle: 'none' }),
-    door('중문 (슬라이딩)', 'slide', 1176, 601, 1248, 601, { ...FULLH, style: 'gansal', bars: 'h', handle: 'bar' }),
+    door('중문 (고정 쪽)', 'fixed', 1108, 597, 1166, 597, { ...FULLH, style: 'gansal', bars: 'h', handle: 'none', mat: 'teak' }),
+    door('중문', 'swing', 1248, 597, 1166, 597, { ...FULLH, style: 'gansal', bars: 'v', handle: 'lever', mat: 'teak', to: [1200, 520] }),
     door('거실 욕실 문', 'swing', 1300, 712, 1300, 620, { to: [1360, 666] }),
     door('입구방 문', 'swing', 1174, 735, 1268, 735, { to: [1220, 800] }),
     door('서재 2 문', 'swing', 548, 575, 455, 575, { to: [500, 500] }),
@@ -370,19 +464,45 @@ export const PLAN: Plan = {
     livingL('4', 'slide', { handle: 'recess' }), livingR('4', 'slide', { style: 'gansal', bars: 'v', handle: 'bar' }),
     livingL('5', 'slide', { handle: 'recess' }), livingR('5', 'swing', { style: 'gansal', bars: 'h', handle: 'recess' }),
   ],
+  lighting: {
+    fixtures: ([[643, 735], [643, 757], [643, 1090], [643, 1112], [1040, 735], [1040, 757], [1040, 1090], [1040, 1112],
+      [643, 658], [840, 658], [1040, 658], [1175, 658], [267, 658], [387, 658], [507, 658],
+      [705, 352], [705, 546], [848, 352], [1028, 352], [848, 546], [1028, 546], [705, 160],
+      [277, 224], [297, 224], [482, 224], [502, 224], [145, 172], [145, 192],
+      [270, 400], [507, 400], [270, 518], [507, 518], [131, 320], [100, 415], [100, 515],
+      [82, 675], [82, 695], [167, 855], [167, 955], [167, 1055], [328, 1245],
+      [1174, 462], [1174, 510], [1347, 490], [1438, 536], [1420, 678],
+      [1217, 865], [1435, 865], [1217, 1075], [1435, 1075], [830, 103]] as [number, number][]).map(([x, y]) => P2(x, y)),
+    lamps: [
+      { x: X(700), z: Z(800) }, { x: X(700), z: Z(1080) }, { x: X(1020), z: Z(800) }, { x: X(1020), z: Z(1080) },
+      { x: X(860), z: Z(655) }, { x: X(1175), z: Z(655), power: 0.7 }, { x: X(390), z: Z(660), power: 0.8 },
+      { x: X(924), z: Z(479), y: 1.38, power: 1.6, warm: true, group: 'pendant' }, { x: X(705), z: Z(420), power: 0.8 }, { x: X(940), z: Z(262), y: 2.1, power: 1.1, warm: true, group: 'bar' },
+      { x: X(390), z: Z(215) }, { x: X(390), z: Z(455) }, { x: X(125), z: Z(400), power: 0.8 }, { x: X(110), z: Z(690), power: 0.8, warm: true },
+      { x: X(280), z: Z(960) }, { x: X(1180), z: Z(490), power: 0.8 }, { x: X(1400), z: Z(580), power: 0.8 }, { x: X(1326), z: Z(970) },
+    ],
+  },
+  curtains: [
+    { from: P2(596, 1374), to: P2(740, 1374) }, { from: P2(985, 1374), to: P2(1133, 1374) },
+    { from: P2(52, 1118), to: P2(190, 1118) }, { from: P2(430, 1118), to: P2(540, 1118) },
+    { from: P2(1170, 1249), to: P2(1255, 1249) },
+  ],
   people: [
     { name: '아내 162', height: 1.62, x: X(1040), z: Z(350), face: -Math.PI / 4, top: '#7d9471', bottom: '#4a4f5c' },
     { name: '남편 181', height: 1.81, x: X(690), z: Z(1105), face: Math.PI / 2, top: '#5f7a8c', bottom: '#33373f' },
   ],
   options: [
-    { id: 'livingDoor', label: '거실 도어', initial: '4', choices: [
+    { id: 'livingDoor', label: '거실 도어', initial: '2', choices: [
       { v: '1', label: 'ALT 1 · 좌우 포켓 슬라이딩' },
       { v: '2', label: 'ALT 2 · 좌 도장도어 / 우 양방향 스윙' },
       { v: '3', label: 'ALT 3 · 좌 매립 손잡이 / 우 양방향 스윙' },
       { v: '4', label: 'ALT 4 · 좌 매립 손잡이 / 우 슬라이딩 간살' },
       { v: '5', label: 'ALT 5 · 좌 매립 손잡이 / 우 양방향 간살' },
     ] },
-    { id: 'upper', label: '주방 상부장', initial: '4', choices: [
+    { id: 'pendant', label: '식탁 펜던트', initial: 'small', choices: [
+      { v: 'small', label: '작은 펜던트' }, { v: 'large', label: '큰 펜던트' }, { v: 'none', label: '없음' },
+    ] },
+    { id: 'upper', label: '주방 상부장', initial: '6', choices: [
+      { v: '6', label: '우드 프레임 + 모루유리 (12/27 기록)' },
       { v: 'none', label: '없음' },
       { v: '1', label: '1 · 간살 도어' },
       { v: '2', label: '2 · 우드 + 노브' },
