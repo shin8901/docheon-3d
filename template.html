@@ -1,0 +1,41 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>동천 디이스트 33평 · 전체 3D</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#e9e6df;color:#302e28;font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',Arial,sans-serif;overflow:hidden}
+header{position:absolute;left:24px;top:22px;z-index:3;pointer-events:none}h1{font-size:23px;margin:5px 0 9px}small.k{letter-spacing:2px;font-size:11px}p{font-size:13px;line-height:1.7;margin:4px 0}#status{color:#7a5b33}
+aside{position:absolute;right:20px;top:22px;width:270px;max-height:calc(100vh - 44px);overflow:auto;z-index:3;background:#faf8f2ed;padding:18px;border-radius:14px;box-shadow:0 10px 40px #403b2815}
+button,select{font:inherit;font-size:13px;padding:8px 11px;border:1px solid #cbc5b9;border-radius:7px;background:#fffdf7;color:#403c31;cursor:pointer}button:hover{background:#f1ece0}button.on{background:#403c31;color:#fff}canvas:focus{outline:none}
+nav{display:flex;gap:6px;flex-wrap:wrap}label{display:block;font-size:13px;margin:9px 0}label.sub{margin-left:20px}h2{font-size:11px;letter-spacing:1.5px;color:#8a8474;margin:16px 0 4px;font-weight:600}#options select{max-width:100%;margin-top:4px}.person{background:#3d3a30d9;color:#fff}input{accent-color:#71694e}.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+details{font-size:12px;line-height:1.75;margin-top:14px}summary{cursor:pointer;font-weight:600}details ul{padding-left:16px;margin:6px 0}
+footer{position:absolute;bottom:18px;left:24px;z-index:3;font-size:12px;background:#faf8f2dc;padding:10px 12px;border-radius:8px}
+canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-index:2}
+.room-label{font-size:12px;font-weight:600;color:#3d3a30;background:#fffdf7d9;padding:3px 8px;border-radius:6px;text-align:center;white-space:nowrap}.room-label small{display:block;font-weight:400;font-size:10px;color:#7a7568}
+@media(max-width:700px){header{left:14px;top:10px}h1{font-size:18px}aside{top:auto;bottom:52px;right:10px;left:10px;width:auto;max-height:40vh;padding:12px}details{display:none}footer{left:10px;bottom:8px;font-size:10px}}</style></head>
+<body>
+<header><small class="k">DONGCHEON THE EAST · 33PY</small><h1>전체 세대 3D</h1><p>three.js + TypeScript · 3차 미팅 제안서 기준</p><p id="status">3D 모델을 불러오는 중…</p></header>
+<aside>
+<nav id="views"></nav>
+<div class="row"><button id="walk">걸어다니기</button><button id="doorsOpen">문 모두 열기</button><button id="doorsClose">닫기</button></div>
+<label>눈높이 <select id="eye"><option value="1.51">아내 162 cm</option><option value="1.70">남편 181 cm</option></select></label>
+<h2>선택 시안</h2>
+<div id="options"></div>
+<label><input id="pillar" type="checkbox" checked> 주방 입구 우드 기둥</label>
+<label class="sub"><input id="fabric" type="checkbox" checked> 기둥 사이 패브릭</label>
+<label>TV 벽 마감 <select id="finish"><option value="white">화이트 + 사비석 하부 단</option><option value="stone">벽 전체 사비석 느낌</option></select></label>
+<label>조리대 높이 <select id="height"><option value="0.9">900 mm</option><option value="0.93">930 mm</option></select></label>
+<h2>표시</h2>
+<label><input id="people" type="checkbox" checked> 인물 (162 / 181 cm)</label>
+<label><input id="walls" type="checkbox" checked> 벽체</label>
+<label><input id="ceiling" type="checkbox"> 천장</label>
+<label><input id="led" type="checkbox" checked> 간접조명</label>
+<label><input id="labels" type="checkbox" checked> 공간 이름·치수</label>
+<div class="row"><button id="shot">PNG 저장</button><button id="savePlan">평면 JSON</button><button id="saveScene">씬 JSON</button></div>
+<details><summary>반영 기준</summary><ul>
+<li>평면: 12/21 디자인제안서 전열도(1:70)를 환산. 실측 스캔본의 4,792 · 4,605 · 3,660과 대조해 축척을 맞춤. "약" 표시는 환산값</li>
+<li>확정 반영: 주방 바닥 마루, 주방 입구 우드 기둥, 파우더룸 요청 시안(스텐 상판·큰 거울·깊이 300 단), 층고 2,273</li>
+<li>선택 가능: 거실 도어 ALT 1~5, 상부장 1~5/없음, 기둥·패브릭, TV 벽 마감, 조리대 높이</li>
+<li>걸어다니기: 벽·키 큰 가구·닫힌 문은 통과할 수 없음. 문은 종류대로(여닫이/슬라이딩) 움직임</li>
+<li>가구·창 높이·문 높이·중창 크기는 추정</li>
+</ul>실측·시공용 도면이 아닙니다.</details>
+</aside>
+<footer id="hint">드래그: 회전 · 스크롤: 확대 · 우클릭 드래그: 이동 · 문 클릭: 여닫기</footer>
+<script type="module">/*BUNDLE*/</script>
+</body></html>
