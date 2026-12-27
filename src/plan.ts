@@ -45,7 +45,7 @@ export interface Opt { g: string; v: string }
 export type Part =
   | { kind: 'box'; name: string; p: [number, number, number]; s: [number, number, number]; mat: MatKey; rot?: [number, number, number]; layer?: Layer; tag?: string; opt?: Opt; /** 모서리 라운드 반경(m) */ round?: number; /** 평면상 모서리 반경(m): 위에서 봤을 때 둥근 상판 */ corner?: number }
   | { kind: 'sph'; name: string; p: [number, number, number]; r: number; mat: MatKey; scale?: [number, number, number]; layer?: Layer; opt?: Opt }
-  | { kind: 'cyl'; name: string; p: [number, number, number]; r: number; h: number; mat: MatKey; rot?: [number, number, number]; layer?: Layer; opt?: Opt };
+  | { kind: 'cyl'; name: string; p: [number, number, number]; r: number; /** 윗면 반지름(원뿔대). 생략하면 r */ r2?: number; h: number; mat: MatKey; rot?: [number, number, number]; layer?: Layer; opt?: Opt };
 
 export interface OptionDef { id: string; label: string; choices: { v: string; label: string }[]; initial: string }
 
@@ -245,7 +245,7 @@ export const PLAN: Plan = {
     wr('발코니 우측 벽체', 977, 51, 1085, 229, [], 'z'),
     wr('거실 창벽', 569, 1382, 1163, 1410, [{ kind: 'window', a: 578, b: 1135, ...FULL, mullions: 4 }]),
     wr('안방 발코니 창벽', 21, 1382, 569, 1410, [{ kind: 'window', a: 146, b: 542, ...FULL, mullions: 3 }]),
-    wr('입구방 창벽', 1163, 1257, 1507, 1284, [{ kind: 'window', a: 1168, b: 1419, sill: 0.3, height: 1.85, mullions: 2 }]),
+    wr('입구방 창벽', 1163, 1257, 1507, 1284, [{ kind: 'window', a: 1206, b: 1380, sill: 0.9, height: 1.2, mullions: 2 }]),
     wr('우측 외벽', 1489, 441, 1507, 1284),
     wr('거실 욕실 상부 벽체', 1284, 358, 1507, 441, [], 'x'),
     // 주방 쪽
@@ -262,7 +262,7 @@ export const PLAN: Plan = {
     wr('안방 욕실 문벽', 45, 558, 212, 573, [{ kind: 'door', a: 128, b: 208 }]),
     wr('서재 2 문벽', 212, 567, 555, 583, [{ kind: 'door', a: 455, b: 548 }]),
     wr('안방·파우더룸 사이 벽', 45, 790, 546, 805, [{ kind: 'door', a: 132, b: 218 }]),
-    wr('안방 창벽', 45, 1126, 546, 1143, [{ kind: 'window', a: 146, b: 492, sill: 0.09, height: 2.1, mullions: 3 }]),
+    wr('안방 창벽', 45, 1126, 546, 1143, [{ kind: 'window', a: 146, b: 492, sill: 0.9, height: 1.2, mullions: 3 }]),
     wr('TV 벽', 546, 715, 590, 1410, [{ kind: 'door', a: 1190, b: 1290, ...GAP }]),
     // 현관·욕실·입구방
     wr('현관문 벽', 1106, 359, 1284, 390, [{ kind: 'door', a: 1112, b: 1208 }]),
@@ -322,14 +322,17 @@ export const PLAN: Plan = {
     bx('식탁 받침 가로대', 920, 446, 928, 512, 0, 0.69, 'ash'),
     bx('식탁 하부 유리 선반', 898, 452, 950, 506, 0.28, 0.01, 'glass'),
     ...chair(815, 479, 1), ...chair(1033, 479, -1),
-    // 펜던트: 큰 것 / 작은 것 (지름은 추정). 갓 두 장 + 아래 검은 원통
-    ...(['large', 'small'] as const).flatMap(v => {
-      const r = v === 'large' ? 0.33 : 0.21, opt = { g: 'pendant', v };
+    // 펜던트: Vibia Flamingo 1510 (Ø700 × H800) / Flamingo Mini 1575 (Ø450 × H930). 제조사 규격, 갓 세부 형태는 단순화
+    // 본체가 단단한 봉이라 층고 2,273에서는 천장에 바짝 달아도 하단이 1510 = 1,473 / 1575 = 1,343 (식탁 위 733 / 603)
+    ...([['1510', 0.35, 0.8], ['1575', 0.225, 0.93]] as const).flatMap(([v, r, h]) => {
+      const opt = { g: 'pendant', v }, y0 = H - h;
       return [
-        cy('펜던트 케이블', 924, 479, (H + 1.62) / 2, 0.005, H - 1.62, 'black', { opt }),
-        cy('펜던트 갓 (위)', 924, 479, 1.6, r * 0.72, 0.02, 'shade', { opt }),
-        cy('펜던트 갓 (아래)', 924, 479, 1.54, r, 0.022, 'shade', { opt }),
-        cy('펜던트 원통', 924, 479, 1.44, 0.035, 0.16, 'black', { opt }),
+        cy('펜던트 로제트', 924, 479, H - 0.012, 0.08, 0.024, 'black', { opt }),
+        cy(`플라멩고 ${v} 봉 (H ${h * 1000})`, 924, 479, y0 + h / 2, 0.008, h, 'black', { opt }),
+        cy(`플라멩고 ${v} 갓 (Ø${r * 2000})`, 924, 479, y0 + 0.2, r, 0.16, 'shade', { opt, r2: r * 0.42 }),
+        cy('플라멩고 윗갓', 924, 479, y0 + 0.47, r * 0.62, 0.12, 'shade', { opt, r2: r * 0.26 }),
+        cy('플라멩고 스폿', 924, 479, y0 + 0.03, 0.03, 0.06, 'black', { opt }),
+        cy('플라멩고 스폿', 924, 479, y0 + 0.33, 0.025, 0.05, 'black', { opt }),
       ];
     }),
     cy('화병', 924, 440, 0.85, 0.045, 0.22, 'pot'), sp('화병 가지', 919, 438, 1.1, 0.075, 'leaf', [1, 1.5, 1]), sp('화병 가지', 930, 444, 1.16, 0.065, 'leaf', [1, 1.6, 1]), sp('화병 가지', 925, 434, 1.24, 0.05, 'leaf', [1, 1.7, 1]), cy('화병 줄기', 924, 440, 1.02, 0.006, 0.2, 'leaf'),
@@ -476,7 +479,7 @@ export const PLAN: Plan = {
     lamps: [
       { x: X(700), z: Z(800) }, { x: X(700), z: Z(1080) }, { x: X(1020), z: Z(800) }, { x: X(1020), z: Z(1080) },
       { x: X(860), z: Z(655) }, { x: X(1175), z: Z(655), power: 0.7 }, { x: X(390), z: Z(660), power: 0.8 },
-      { x: X(924), z: Z(479), y: 1.38, power: 1.6, warm: true, group: 'pendant' }, { x: X(705), z: Z(420), power: 0.8 }, { x: X(940), z: Z(262), y: 2.1, power: 1.1, warm: true, group: 'bar' },
+      { x: X(924), z: Z(479), y: 1.3, power: 1.6, warm: true, group: 'pendant' }, { x: X(705), z: Z(420), power: 0.8 }, { x: X(940), z: Z(262), y: 2.1, power: 1.1, warm: true, group: 'bar' },
       { x: X(390), z: Z(215) }, { x: X(390), z: Z(455) }, { x: X(125), z: Z(400), power: 0.8 }, { x: X(110), z: Z(690), power: 0.8, warm: true },
       { x: X(280), z: Z(960) }, { x: X(1180), z: Z(490), power: 0.8 }, { x: X(1400), z: Z(580), power: 0.8 }, { x: X(1326), z: Z(970) },
     ],
@@ -498,8 +501,8 @@ export const PLAN: Plan = {
       { v: '4', label: 'ALT 4 · 좌 매립 손잡이 / 우 슬라이딩 간살' },
       { v: '5', label: 'ALT 5 · 좌 매립 손잡이 / 우 양방향 간살' },
     ] },
-    { id: 'pendant', label: '식탁 펜던트', initial: 'small', choices: [
-      { v: 'small', label: '작은 펜던트' }, { v: 'large', label: '큰 펜던트' }, { v: 'none', label: '없음' },
+    { id: 'pendant', label: '식탁 펜던트 (비비아 플라멩고)', initial: '1510', choices: [
+      { v: '1510', label: '1510 · Ø700 × H800' }, { v: '1575', label: '1575 미니 · Ø450 × H930' }, { v: 'none', label: '없음' },
     ] },
     { id: 'upper', label: '주방 상부장', initial: '6', choices: [
       { v: '6', label: '우드 프레임 + 모루유리 (12/27 기록)' },

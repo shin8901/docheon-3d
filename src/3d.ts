@@ -274,7 +274,7 @@ for (const p of PLAN.parts) {
   const geo = p.kind === 'box'
     ? p.corner ? slabGeometry(p.s[0], p.s[1], p.s[2], p.corner)
     : (p.round ? new RoundedBoxGeometry(...p.s, 4, Math.min(p.round, Math.min(...p.s) / 2 - 0.001)) : new THREE.BoxGeometry(...p.s))
-    : p.kind === 'cyl' ? new THREE.CylinderGeometry(p.r, p.r, p.h, 48) : new THREE.IcosahedronGeometry(p.r, 2);
+    : p.kind === 'cyl' ? new THREE.CylinderGeometry(p.r2 ?? p.r, p.r, p.h, 48) : new THREE.IcosahedronGeometry(p.r, 2);
   const m = mesh(geo, MATS[p.mat], p.name, parent);
   m.position.set(...p.p);
   if (p.kind !== 'sph' && p.rot) m.rotation.set(...p.rot);
