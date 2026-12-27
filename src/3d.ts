@@ -269,10 +269,37 @@ function slabGeometry(w: number, h: number, d: number, r: number) {
   return g;
 }
 let artwall: THREE.Mesh | undefined;
+/** 임의 다각형 윤곽의 상판. 각 꼭짓점을 r만큼 둥글린다 */
+function outlineGeometry(pts: [number, number][], h: number, r: number) {
+  const sh = new THREE.Shape(), n = pts.length, v = pts.map(([x, z]) => new THREE.Vector2(x, z));
+  for (let i = 0; i < n; i++) {
+    const a = v[(i + n - 1) % n], b = v[i], c = v[(i + 1) % n];
+    const p1 = b.clone().add(a.clone().sub(b).setLength(Math.min(r, a.distanceTo(b) / 2)));
+    const p2 = b.clone().add(c.clone().sub(b).setLength(Math.min(r, c.distanceTo(b) / 2)));
+    if (i === 0) sh.moveTo(p1.x, p1.y); else sh.lineTo(p1.x, p1.y);
+    sh.quadraticCurveTo(b.x, b.y, p2.x, p2.y);
+  }
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: h - 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 3, curveSegments: 20 });
+  g.rotateX(Math.PI / 2); g.translate(0, h / 2 - 0.006, 0);
+  return g;
+}
+/** 원형 타공이 있는 세로 판재. 얇은 쪽이 두께, 나머지 수평 축이 길이 */
+function holePanelGeometry(s: [number, number, number], holes: [number, number, number][]) {
+  const alongZ = s[2] > s[0], len = alongZ ? s[2] : s[0], t = alongZ ? s[0] : s[2], h = s[1];
+  const sh = new THREE.Shape(); sh.moveTo(-len / 2, -h / 2); sh.lineTo(len / 2, -h / 2); sh.lineTo(len / 2, h / 2); sh.lineTo(-len / 2, h / 2); sh.closePath();
+  for (const [u, y, r] of holes) { const c = new THREE.Path(); c.absarc(u, y, r, 0, Math.PI * 2, true); sh.holes.push(c); }
+  const g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 24 });
+  g.translate(0, 0, -t / 2);
+  if (alongZ) g.rotateY(Math.PI / 2);
+  return g;
+}
 for (const p of PLAN.parts) {
   const parent = p.opt ? optGroup(p.opt.g, p.opt.v) : layers[p.layer ?? 'base'];
   const geo = p.kind === 'box'
-    ? p.corner ? slabGeometry(p.s[0], p.s[1], p.s[2], p.corner)
+    ? p.outline ? outlineGeometry(p.outline, p.s[1], p.corner ?? 0.05)
+    : p.holes ? holePanelGeometry(p.s, p.holes)
+    : p.corner ? slabGeometry(p.s[0], p.s[1], p.s[2], p.corner)
     : (p.round ? new RoundedBoxGeometry(...p.s, 4, Math.min(p.round, Math.min(...p.s) / 2 - 0.001)) : new THREE.BoxGeometry(...p.s))
     : p.kind === 'cyl' ? new THREE.CylinderGeometry(p.r2 ?? p.r, p.r, p.h, 48) : new THREE.IcosahedronGeometry(p.r, 2);
   const m = mesh(geo, MATS[p.mat], p.name, parent);
@@ -466,14 +493,6 @@ bind('labels', e => (groups.labels.visible = e.checked));
 bind('people', e => { people.visible = e.checked; people.traverse(o => { if (o instanceof CSS2DObject) o.visible = e.checked; }); });
 bind('finish', e => { if (artwall) artwall.material = e.value === 'stone' ? MATS.stone : MATS.white; });
 bind('height', e => (layers.counter.position.y = +e.value - 0.9));
-// 주방 입구: 기둥을 끄면 패브릭도 같이 사라진다
-const pillarEl = document.getElementById('pillar') as HTMLInputElement, fabricEl = document.getElementById('fabric') as HTMLInputElement;
-const syncEntry = () => {
-  fabricEl.disabled = !pillarEl.checked;
-  setOption('pillar', pillarEl.checked ? 'on' : 'off');
-  setOption('fabric', pillarEl.checked && fabricEl.checked ? 'on' : 'off');
-};
-pillarEl.addEventListener('change', syncEntry); fabricEl.addEventListener('change', syncEntry); syncEntry();
 // 선택 옵션 (plan.ts의 options에서 자동 생성). URL 예: index.html#kitchen&upper=2&livingDoor=5
 const hashArgs = new Map(location.hash.slice(1).split('&').map(kv => kv.split('=') as [string, string]));
 const optBox = document.getElementById('options')!;
@@ -658,6 +677,8 @@ document.getElementById('status')!.textContent = `공간 ${PLAN.rooms.length} ·
 if (hashArgs.get('doors') === 'open') for (const st of doorStates) { st.target = st.t = 1; applyDoor(st); }
 const w0 = hashArgs.get('walk')?.split('_').map(Number);
 if (w0?.length === 3) setWalk(true, { x: w0[0], z: w0[1], yaw: (w0[2] * Math.PI) / 180 });
+if (hashArgs.get('fov')) { camera.fov = +hashArgs.get('fov')!; camera.updateProjectionMatrix(); }
+if (hashArgs.get('people') === '0') { const e = document.getElementById('people') as HTMLInputElement; e.checked = false; e.dispatchEvent(new Event('change')); }
 if (hashArgs.has('selftest')) {
   // 충돌 자가 점검: 거실 한가운데는 비어 있고, TV 벽 속과 닫힌 입구방 문은 막혀 있어야 한다
   collectWallBoxes();
