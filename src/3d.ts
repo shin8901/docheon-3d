@@ -634,7 +634,7 @@ composer.addPass(new RenderPass(scene, camera));
 const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
 gtao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.6, thickness: 0.8, scale: 1.1, samples: 16 });
 gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
-gtao.blendIntensity = 0.95;
+gtao.blendIntensity = 0.8;
 composer.addPass(gtao);
 composer.addPass(new OutputPass());
 composer.addPass(new SMAAPass());
