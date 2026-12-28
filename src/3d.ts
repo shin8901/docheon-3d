@@ -47,15 +47,28 @@ const grain = (base: [number, number, number], depth = 22, lines = 140): Draw =>
   }
 };
 /** 마루: 판마다 색이 조금씩 다르고 길이 방향으로 엇갈린다 (4판 폭 × 2판 길이가 한 타일) */
+/**
+ * 지정 마감재 3종. 여기 값만 바꾸면 전체에 반영된다.
+ * 주의: 색(hex/rgb)은 제품명과 설명에서 추정한 임시값이다(샘플 이미지를 열지 못함). 실물 샘플을 받으면 교체할 것.
+ * 마루 판 규격 230 × 2,420은 제조사 표기값.
+ */
+const FINISH = {
+  /** 벽지: KCC신한 파사드 2012-4 바그너 (라이트 웜그레이, 깊은 엠보 실크) */
+  wall: { color: '#D8D4CB', roughness: 0.9, emboss: 0.35 },
+  /** 마루: 구정마루 블론테 엘리엇 오크 */
+  floor: { rgb: [184, 154, 116] as [number, number, number], plank: [0.23, 2.42] as const, roughness: 0.65, contrast: 9 },
+  /** 홈바 필름: 한솔 스토리필름 에버오크 내추럴 */
+  barFilm: { rgb: [195, 166, 128] as [number, number, number], roughness: 0.7, contrast: 12 },
+};
 const planks: Draw = (g, n) => {
   const pw = n / 4, ph = n / 2;
   for (let i = 0; i < 4; i++) for (let j = -1; j < 2; j++) {
     const y0 = j * ph + (i % 2 ? ph * 0.5 : 0) + (i === 2 ? ph * 0.25 : 0);
-    const k = 0.93 + rnd() * 0.12;
+    const k = 0.95 + rnd() * 0.09, [fr, fg, fb] = FINISH.floor.rgb;
     g.save(); g.beginPath(); g.rect(i * pw, y0, pw, ph); g.clip(); g.translate(i * pw, y0);
-    grain([Math.round(214 * k), Math.round(186 * k), Math.round(146 * k)], 16, 26)(g, ph);
+    grain([Math.round(fr * k), Math.round(fg * k), Math.round(fb * k)], FINISH.floor.contrast, 26)(g, ph);
     g.restore();
-    g.fillStyle = 'rgba(110,84,52,.55)'; g.fillRect(i * pw, y0, pw, 1.5); g.fillRect(i * pw, y0, 1.5, ph);
+    g.fillStyle = 'rgba(90,68,42,.4)'; g.fillRect(i * pw, y0, pw, 1); g.fillRect(i * pw, y0, 1, ph);
   }
 };
 const tiles: Draw = (g, n) => {
@@ -89,9 +102,9 @@ const brushed: Draw = (g, n) => {
 };
 
 const T = {
-  wallBump: tex(256, speckle(118, 138), [3, 3], false),
+  wallBump: tex(256, speckle(100, 156, 3), [6, 6], false),
   clothBump: tex(256, speckle(70, 190, 2), [5, 5], false),
-  oak: tex(512, grain([219, 191, 149])),
+  oak: tex(512, grain(FINISH.barFilm.rgb, FINISH.barFilm.contrast)),
   walnut: tex(512, grain([176, 138, 92], 26)),
   ash: tex(512, grain([232, 214, 186], 12, 90)),
   teak: tex(512, grain([176, 118, 70], 24)),
@@ -106,11 +119,11 @@ function std(color: string, roughness = 0.8, metalness = 0, extra: THREE.MeshSta
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 }
 const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
-  wall: std('#f3ede2', 0.93, 0, { bumpMap: T.wallBump, bumpScale: 0.15 }),
+  wall: std(FINISH.wall.color, FINISH.wall.roughness, 0, { bumpMap: T.wallBump, bumpScale: FINISH.wall.emboss }),
   wood: std('#ffffff', 0.6, 0, { map: T.walnut }),
-  oak: std('#ffffff', 0.58, 0, { map: T.oak }),
+  oak: std('#ffffff', FINISH.barFilm.roughness, 0, { map: T.oak }),
   white: std('#f3efe6', 0.5),
-  metal: std('#d0d3d2', 0.42, 1, { roughnessMap: T.brushed }),
+  metal: std('#dcdedd', 0.4, 0.55, { roughnessMap: T.brushed }),
   black: std('#1f2225', 0.45),
   cloth: std('#e6dfd0', 0.98, 0, { bumpMap: T.clothBump, bumpScale: 0.6 }),
   linen: std('#c9bfae', 0.98, 0, { bumpMap: T.clothBump, bumpScale: 0.5 }),
@@ -141,8 +154,8 @@ const plankTex = tex(1024, planks), tileTex = tex(512, tiles);
 function floorMaterial(kind: Room['floor'], w: number, d: number): THREE.MeshStandardMaterial {
   const t = (kind === 'wood' ? plankTex : tileTex).clone();
   t.needsUpdate = true;
-  if (kind === 'wood') t.repeat.set(w / 0.76, d / 2.4); else t.repeat.set(w / 0.6, d / 0.6);
-  return new THREE.MeshStandardMaterial({ map: t, roughness: kind === 'wood' ? 0.52 : 0.35 });
+  if (kind === 'wood') t.repeat.set(w / (FINISH.floor.plank[0] * 4), d / FINISH.floor.plank[1]); else t.repeat.set(w / 0.6, d / 0.6);
+  return new THREE.MeshStandardMaterial({ map: t, roughness: kind === 'wood' ? FINISH.floor.roughness : 0.35 });
 }
 
 // ── 씬 ───────────────────────────────────────────────────────
