@@ -210,12 +210,14 @@ const door = (name: string, type: Door['type'], ax: number, ay: number, bx_: num
   return { name, type, a: [X(ax), Z(ay)], b: [X(bx_), Z(by)], height: 2.1, style: 'slab', handle: type === 'swing' ? 'lever' : 'recess', swingTo: to ? [X(to[0]), Z(to[1])] : undefined, ...rest };
 };
 const FULLH = { height: H - 0.01 };
-const LD = (v: string) => ({ ...FULLH, opt: { g: 'livingDoor', v } });
+const LD = (v: string) => ({ height: H, opt: { g: 'livingDoor', v } });   // 천장까지 꽉 채움
+// 문 앞면을 TV 벽 거실 쪽 면(px 590)에 맞춘다: 문 두께 40mm → 중심 587.4 (3mm 안쪽, 단차 없음)
+const LDX = 587.4;
 // 거실 TV 벽 도어. 좌 = 창 쪽(안방 발코니로), 우 = 복도 쪽
 const livingL = (v: string, type: Door['type'], extra: DoorExtra = {}) =>
-  door('거실 좌측 도어 (안방 발코니)', type, 582, 1190, 582, 1290, { ...LD(v), to: [480, 1240], ...extra });
+  door('거실 좌측 도어 (안방 발코니)', type, LDX, 1190, LDX, 1290, { ...LD(v), to: [480, 1240], ...extra });
 const livingR = (v: string, type: Door['type'], extra: DoorExtra = {}) =>
-  door('거실 우측 도어 (복도)', type, 557, 715, 557, 600, { ...LD(v), to: [500, 660], ...extra });
+  door('거실 우측 도어 (복도)', type, LDX, 715, LDX, 583, { ...LD(v), to: [500, 660], ...extra });
 
 // ── 평면 ─────────────────────────────────────────────────────
 
@@ -276,10 +278,10 @@ export const PLAN: Plan = {
   ],
   parts: [
     // ── 거실 ──
-    bx('TV 벽 마감', 590, 770, 593, 1186, 0, H, 'white', { tag: 'artwall' }),
-    bx('TV 77인치 (1,723 × 993)', 593, 856, 597, 1054, 0.8, 0.993, 'screen'),
-    bx('TV 베젤', 592.6, 855.4, 596, 1054.6, 0.795, 1.003, 'black'),
-    bx('사비석 느낌 하부 단', 593, 760, 635, 1150, 0, 0.12, 'stone'),
+    bx('TV 벽 마감 (벽면과 같은 평면, 단차 없음)', 590, 715, 590.25, 1190, 0, H, 'white', { tag: 'artwall' }),
+    bx('TV 77인치 (1,723 × 993)', 590.5, 856, 594.5, 1054, 0.8, 0.993, 'screen'),
+    bx('TV 베젤', 590.3, 855.4, 593.7, 1054.6, 0.795, 1.003, 'black'),
+    bx('사비석 느낌 하부 단', 590.25, 760, 635, 1150, 0, 0.12, 'stone'),
     bx('러그', 650, 820, 975, 1130, 0.004, 0.018, 'rug', { round: 0.008 }),
     // 소파: 모듈 4개 (코너 1,020 + 중간 1,000 × 2 일렬, 코너 1개는 카우치처럼 앞으로). 깊이 1,020 · 높이 800
     ...[[800, 917, '코너'], [917, 1032, '중간'], [1032, 1147, '중간']].flatMap(([y0, y1, n]) => [
