@@ -143,7 +143,7 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   glass: new THREE.MeshPhysicalMaterial({ color: '#dfeeee', roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 1.6 }),
   fabric: std('#f6f1e4', 0.95, 0, { transparent: true, opacity: 0.66, depthWrite: false, side: THREE.DoubleSide, bumpMap: T.clothBump, bumpScale: 0.3 }),
   frost: std('#f4f1e8', 0.35, 0, { transparent: true, opacity: 0.86 }),
-  mirror: std('#f2f6f7', 0.03, 1),
+  mirror: std('#dfe6e8', 0.08, 0.85, { envMapIntensity: 2.2 }),   // 실제 반사는 아님: 환경맵만 비치는 근사 거울
   rattan: std('#ffffff', 1, 0, { map: T.rattan }),
   weave: std('#ffffff', 1, 0, { map: T.weave }),
   led: std('#fff1cc', 0.5, 0, { emissive: new THREE.Color('#ffd28a'), emissiveIntensity: 3 }),
