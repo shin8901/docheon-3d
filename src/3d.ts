@@ -515,7 +515,7 @@ bind('ceiling', e => (groups.ceiling.visible = e.checked));
 bind('led', e => (layers.led.visible = e.checked));
 bind('labels', e => (groups.labels.visible = e.checked));
 bind('people', e => { people.visible = e.checked; people.traverse(o => { if (o instanceof CSS2DObject) o.visible = e.checked; }); });
-bind('finish', e => { if (artwall) artwall.material = e.value === 'stone' ? MATS.stone : MATS.white; });
+bind('finish', e => { if (artwall) artwall.material = e.value === 'stone' ? MATS.stone : MATS.wall; });
 bind('height', e => (layers.counter.position.y = +e.value - 0.9));
 // 선택 옵션 (plan.ts의 options에서 자동 생성). URL 예: index.html#kitchen&upper=2&livingDoor=5
 const hashArgs = new Map(location.hash.slice(1).split('&').map(kv => kv.split('=') as [string, string]));
