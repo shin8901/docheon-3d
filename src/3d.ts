@@ -151,7 +151,8 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   pot: std('#b9a48c', 0.9, 0, { bumpMap: T.wallBump, bumpScale: 0.4 }),
   screen: std('#0b0d10', 0.12, 0.3),
   book: std('#8a6f5a', 0.9),
-  fog: std('#c8c8c4', 0.6),
+  fog: std('#E4DAD0', 0.6),
+  film: std('#F1E9D6', 0.55),
   sand: std('#d9cdb9', 0.45),
   ash: std('#ffffff', 0.55, 0, { map: T.ash }),
   teak: std('#ffffff', 0.5, 0, { map: T.teak }),
@@ -214,6 +215,8 @@ function optGroup(g: string, v: string) {
 }
 function setOption(g: string, v: string) {
   if (g === 'pendant') pendantOn = v !== 'none';
+  // 수납장 필름: 제조사 샘플 색(sRGB 중앙값). 무늬 없는 단색
+  if (g === 'film') MATS.film.color.set(v === 'fog' ? '#E4DAD0' : '#F1E9D6');
   for (const [key, grp] of optGroups) if (key.startsWith(g + ':')) grp.visible = key === `${g}:${v}`;
 }
 Object.values(groups).forEach(g => scene.add(g));
