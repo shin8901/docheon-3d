@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
@@ -81,7 +82,7 @@ const planks: Draw = (g, n) => {
   }
 };
 const tiles: Draw = (g, n) => {
-  g.fillStyle = '#dcdad0'; g.fillRect(0, 0, n, n);
+  g.fillStyle = '#e4dccb'; g.fillRect(0, 0, n, n);
   for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '150,146,134'},${rnd() * 0.07})`; g.fillRect(rnd() * n, rnd() * n, 2 + rnd() * 14, 2 + rnd() * 6); }
   g.fillStyle = '#b9b6aa'; g.fillRect(0, 0, n, 3); g.fillRect(0, 0, 3, n);
 };
@@ -138,7 +139,7 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   linen: std('#c9bfae', 0.98, 0, { bumpMap: T.clothBump, bumpScale: 0.5 }),
   rug: std('#ffffff', 1, 0, { map: T.rug, bumpMap: T.clothBump, bumpScale: 1 }),
   frame: std('#8d8a7e', 0.5),
-  tile: std('#dedcd2', 0.45),
+  tile: std('#e9e1d2', 0.4),   // 욕실 밝은 베이지 타일 (시안 기준 추정색)
   stone: std('#ffffff', 0.78, 0, { map: T.stone, bumpMap: T.stoneBump, bumpScale: 0.5 }),
   glass: new THREE.MeshPhysicalMaterial({ color: '#dfeeee', roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 1.6 }),
   fabric: std('#f6f1e4', 0.95, 0, { transparent: true, opacity: 0.66, depthWrite: false, side: THREE.DoubleSide, bumpMap: T.clothBump, bumpScale: 0.3 }),
@@ -296,6 +297,7 @@ function slabGeometry(w: number, h: number, d: number, r: number) {
   return g;
 }
 let artwall: THREE.Mesh | undefined;
+const reflectors: Reflector[] = [];
 /** 임의 다각형 윤곽의 상판. 각 꼭짓점을 r만큼 둥글린다 */
 function outlineGeometry(pts: [number, number][], h: number, r: number) {
   const sh = new THREE.Shape(), n = pts.length, v = pts.map(([x, z]) => new THREE.Vector2(x, z));
@@ -334,6 +336,12 @@ for (const p of PLAN.parts) {
   if (p.kind !== 'sph' && p.rot) m.rotation.set(...p.rot);
   if (p.kind === 'sph' && p.scale) m.scale.set(...p.scale);
   if (p.kind === 'box' && p.tag === 'artwall') artwall = m;
+  if (p.kind === 'box' && p.tag === 'reflect') {
+    // 실제 반사 거울: 얇은 쪽이 x인 판의 +x 면 바로 앞에 반사면을 둔다
+    const r = new Reflector(new THREE.PlaneGeometry(p.s[2], p.s[1]), { textureWidth: 1024, textureHeight: 1024, color: 0xdfe4e4 });
+    r.position.set(p.p[0] + p.s[0] / 2 + 0.002, p.p[1], p.p[2]); r.rotation.y = Math.PI / 2; r.name = p.name;
+    parent.add(r); reflectors.push(r);
+  }
 }
 
 // ── 문 (클릭하거나 E 키로 여닫음) ────────────────────────────
@@ -686,6 +694,7 @@ composer.addPass(new OutputPass());
 composer.addPass(new SMAAPass());
 let hq = true;
 bind('hq', e => { hq = e.checked; });
+bind('mirror', e => { for (const r of reflectors) r.visible = e.checked; });
 bind('time', e => setTime(e.value));
 if (hashArgs.get('time')) { (document.getElementById('time') as HTMLSelectElement).value = hashArgs.get('time')!; setTime(hashArgs.get('time')!); }
 if (hashArgs.get('hq') === '0') { hq = false; (document.getElementById('hq') as HTMLInputElement).checked = false; }
