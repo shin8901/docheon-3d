@@ -49,22 +49,31 @@ const grain = (base: [number, number, number], depth = 22, lines = 140): Draw =>
 /** 마루: 판마다 색이 조금씩 다르고 길이 방향으로 엇갈린다 (4판 폭 × 2판 길이가 한 타일) */
 /**
  * 지정 마감재 3종. 여기 값만 바꾸면 전체에 반영된다.
- * 주의: 색(hex/rgb)은 제품명과 설명에서 추정한 임시값이다(샘플 이미지를 열지 못함). 실물 샘플을 받으면 교체할 것.
+ * 마루·필름 색은 제조사 샘플 이미지의 sRGB 중앙값. 벽지는 판매처 사진이 어둡게 찍혀 있어 제품명(라이트 웜그레이) 기준 추정값.
+ * 광택(roughness)은 공개값이 없어 추정. 텍스처는 샘플을 보고 절차적으로 그린 것(원본 이미지는 저장소에 넣지 않음).
  * 마루 판 규격 230 × 2,420은 제조사 표기값.
  */
 const FINISH = {
   /** 벽지: KCC신한 파사드 2012-4 바그너 (라이트 웜그레이, 깊은 엠보 실크) */
-  wall: { color: '#D8D4CB', roughness: 0.9, emboss: 0.35 },
+  wall: { color: '#D9D7D0', roughness: 0.92, emboss: 0.3 },
   /** 마루: 구정마루 블론테 엘리엇 오크 */
-  floor: { rgb: [184, 154, 116] as [number, number, number], plank: [0.23, 2.42] as const, roughness: 0.65, contrast: 9 },
+  floor: { rgb: [213, 178, 128] as [number, number, number], plank: [0.23, 2.42] as const, roughness: 0.62, contrast: 6 },
   /** 홈바 필름: 한솔 스토리필름 에버오크 내추럴 */
-  barFilm: { rgb: [195, 166, 128] as [number, number, number], roughness: 0.7, contrast: 12 },
+  barFilm: { rgb: [200, 159, 115] as [number, number, number], roughness: 0.68, contrast: 8 },
+};
+/** 벽지 엠보: 불규칙한 자갈·가죽결 (알갱이 2~3mm) */
+const pebble: Draw = (g, n) => {
+  g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd() * n, y = rnd() * n, r = 2 + rnd() * 3.5, v = 120 + Math.round(rnd() * 110);
+    g.fillStyle = `rgba(${v},${v},${v},.8)`; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + rnd() * 0.5), rnd() * 3.14, 0, 6.3); g.fill();
+  }
 };
 const planks: Draw = (g, n) => {
   const pw = n / 4, ph = n / 2;
   for (let i = 0; i < 4; i++) for (let j = -1; j < 2; j++) {
-    const y0 = j * ph + (i % 2 ? ph * 0.5 : 0) + (i === 2 ? ph * 0.25 : 0);
-    const k = 0.95 + rnd() * 0.09, [fr, fg, fb] = FINISH.floor.rgb;
+    const y0 = j * ph + i * ph * 0.25;   // 줄마다 1/4씩 밀리는 계단식 시공
+    const k = 0.975 + rnd() * 0.05, [fr, fg, fb] = FINISH.floor.rgb;
     g.save(); g.beginPath(); g.rect(i * pw, y0, pw, ph); g.clip(); g.translate(i * pw, y0);
     grain([Math.round(fr * k), Math.round(fg * k), Math.round(fb * k)], FINISH.floor.contrast, 26)(g, ph);
     g.restore();
@@ -102,7 +111,7 @@ const brushed: Draw = (g, n) => {
 };
 
 const T = {
-  wallBump: tex(256, speckle(100, 156, 3), [6, 6], false),
+  wallBump: tex(256, pebble, [14, 9], false),
   clothBump: tex(256, speckle(70, 190, 2), [5, 5], false),
   oak: tex(512, grain(FINISH.barFilm.rgb, FINISH.barFilm.contrast)),
   walnut: tex(512, grain([176, 138, 92], 26)),
@@ -167,7 +176,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.9;
+renderer.toneMappingExposure = 0.8;
 document.body.appendChild(renderer.domElement);
 // 실내에서도 벽이 어둡게 죽지 않고 스텐·거울이 반사되도록 환경광을 깐다
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
