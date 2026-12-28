@@ -151,6 +151,8 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   pot: std('#b9a48c', 0.9, 0, { bumpMap: T.wallBump, bumpScale: 0.4 }),
   screen: std('#0b0d10', 0.12, 0.3),
   book: std('#8a6f5a', 0.9),
+  fog: std('#c8c8c4', 0.6),
+  sand: std('#d9cdb9', 0.45),
   ash: std('#ffffff', 0.55, 0, { map: T.ash }),
   teak: std('#ffffff', 0.5, 0, { map: T.teak }),
   blue: std('#a9c4dc', 0.35),
@@ -360,7 +362,7 @@ function buildDoor(def: Door) {
   }
   const hx = w - 0.09;                               // 손잡이는 경첩 반대쪽
   for (const side of [-1, 1]) {
-    if (def.handle === 'lever') { add(hx - 0.11, hx + 0.01, 0.99, 1.01, 0.02, MATS.metal, side * (th / 2 + 0.04)); add(hx - 0.01, hx + 0.01, 0.99, 1.01, 0.05, MATS.metal, side * (th / 2 + 0.02)); }
+    if (def.handle === 'lever') { add(hx - 0.125, hx + 0.012, 0.988, 1.012, 0.014, MATS.metal, side * (th / 2 + 0.04)); add(hx - 0.01, hx + 0.01, 0.99, 1.01, 0.05, MATS.metal, side * (th / 2 + 0.02)); }
     if (def.handle === 'bar') add(hx - 0.018, hx + 0.018, 0.93, 1.1, 0.02, MATS.metal, side * (th / 2 + 0.01));
     if (def.handle === 'recess') add(hx - 0.011, hx + 0.011, 0.95, 1.05, 0.006, MATS.metal, side * (th / 2 + 0.002));
   }
