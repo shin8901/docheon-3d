@@ -5,7 +5,7 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "build": "node build.mjs index.html",
-    "dev": "node --watch-path=src --watch-path=template.html build.mjs index.html",
+    "dev": "node dev.mjs",
     "test": "node test-plan.mjs"
   },
   "dependencies": {
