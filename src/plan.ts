@@ -7,7 +7,7 @@
 export type MatKey =
   | 'wall' | 'wood' | 'oak' | 'everoak' | 'white' | 'metal' | 'black' | 'cloth' | 'rug' | 'frame'
   | 'tile' | 'stone' | 'glass' | 'fabric' | 'mirror' | 'rattan' | 'weave' | 'frost' | 'led'
-  | 'leaf' | 'pot' | 'linen' | 'screen' | 'book' | 'ash' | 'teak' | 'blue' | 'ledbar' | 'shade' | 'fog' | 'sand' | 'film' | 'steel' | 'flute' | 'taupe' | 'basin' | 'vien' | 'vienpt' | 'b2pt' | 'fabglass' | 'washer' | 'washerTop';
+  | 'leaf' | 'pot' | 'linen' | 'screen' | 'book' | 'ash' | 'teak' | 'blue' | 'ledbar' | 'shade' | 'fog' | 'sand' | 'film' | 'steel' | 'flute' | 'taupe' | 'basin' | 'vien' | 'vienpt' | 'b2pt' | 'fabglass' | 'washer' | 'washerTop' | 'softbeige';
 
 export type Layer = 'base' | 'counter' | 'led';
 
@@ -361,21 +361,22 @@ export const PLAN: Plan = {
     bx('식탁 받침 바닥판', 903, 425, 945, 478, 0, 0.025, 'ash'),
     bx('식탁 유리 선반 (크리스탈 12T)', 903, 416, 945, 478, 0.33, 0.012, 'glass'),
 
-    // 펜던트 Vibia Flamingo (2026-12-30 사용자 전달 'ORIGINAL vs KOREA CUSTOM' 그림, 오리지널 = 1510, 코리아 커스텀 = 1575):
-    //  · 치수는 고정 위치(봉 위 끝 클립) 기준. 1510: 고정 ~ 하단 930, 고정 ~ 위 갓 꼭지 550. 1575: 고정 ~ 하단 600, 고정 ~ 위 갓 꼭지 220
-    //  · 갓 두 장(꼭지 → 위 갓 테두리 25 → 아래 갓 꼭지 30 → 아래 갓 테두리 52)과 스폿(H 118)은 같은 그림 비율
-    //  · 갓 지름: 1510 Ø700(규격도), 1575 Ø450(Flamingo Mini 판매처 규격 Ø45 × H93). 캐노피: 1510 Ø160, 1575 Ø100
-    //  · 설치 안내(식탁 위 700-800)는 1575만 맞출 수 있음: 1575 하단 1,500 → 식탁 위 760.
-    //    1510은 층고 2,273에서 캐노피(Ø160 × 두께 약 35, 규격도 비율)에 바짝 붙여도 하단 1,303 → 식탁 위 563
+    // 펜던트 Vibia Flamingo — 두오모(수입사)·hpix 상품 설명서 기준 (2026-12-30 확인)
+    //  · 1510 (hpix: Ø70 × H 80-200 cm, 규격도): 캐노피 Ø160(두께 약 35), 본체 800(봉 위 끝 ~ 아래 끝), 갓 Ø700 두 장,
+    //    봉 위 끝 기준 위 갓 꼭지 300 · 테두리 365, 아래 갓 꼭지 368 · 테두리 423, 아래 갓 ~ 스폿 위 끝 200, 스폿 623-772, 천장 ~ 하단 최대 2,000.
+    //    층고 2,273에서 캐노피에 바로 달면(H 80 최소) 하단 1,438 → 식탁 위 698
+    //  · 1575 Flamingo Mini Korea Custom (hpix: Ø10-45 × H 21-60 cm, 두오모 규격도): 캐노피 Ø100, 고정 위치 ~ 하단 600,
+    //    고정 위치 ~ 위 갓 220('ORIGINAL vs KOREA CUSTOM'의 오리지널은 1575 원형 930 / 550), 갓 Ø450, 아래 갓 ~ 스폿 위 끝 210.
+    //    설치 안내(층고 2,400 기준): 바닥 ~ 하단 약 1,500, 식탁 위 약 700-800 → 하단 1,500 (식탁 위 760)
     ...([
-      { v: '1510', r: 0.35, canopy: 0.08, canopyH: 0.035, body: 0.93, bottom: H - 0.035 - 0.005 - 0.93, shades: [[0.55, 0.025], [0.58, 0.022]], spot: [0.812, 0.93] },
+      { v: '1510', r: 0.35, canopy: 0.08, canopyH: 0.035, body: 0.8, bottom: H - 0.035 - 0.8, shades: [[0.3, 0.065], [0.368, 0.055]], spot: [0.623, 0.772] },
       { v: '1575', r: 0.225, canopy: 0.05, canopyH: 0.025, body: 0.6, bottom: 1.5, shades: [[0.22, 0.025], [0.25, 0.022]], spot: [0.482, 0.6] },
     ] as const).flatMap(({ v, r, canopy, canopyH, body, bottom, shades, spot }) => {
       const opt = { g: 'pendant', v }, top = bottom + body, at = (d: number) => top - d, x = 924, z = 479, ceil = H - canopyH;
       return [
         cy(`펜던트 캐노피 (Ø${canopy * 2000})`, x, z, H - canopyH / 2, canopy, canopyH, 'black', { opt }),
         ...[-1, 1].map(k => cy(`플라멩고 ${v} 매달기 와이어`, x + k * 0.035 * S, z, (ceil + at(shades[0][0])) / 2, 0.0008, ceil - at(shades[0][0]), 'frame', { opt })),
-        ...(ceil - top > 0.01 ? [cy(`플라멩고 ${v} 전원선`, x + 0.012 * S, z, (ceil + top) / 2, 0.002, ceil - top, 'black', { opt })] : []),
+        ...(ceil - top > 0.005 ? [cy(`플라멩고 ${v} 전원선`, x + 0.012 * S, z, (ceil + top) / 2, 0.002, ceil - top, 'black', { opt })] : []),
         cy(`플라멩고 ${v} 고정 클립`, x, z, at(0.008), 0.009, 0.016, 'black', { opt }),
         cy(`플라멩고 ${v} 봉 (본체 H ${body * 1000})`, x, z, at(body / 2), 0.005, body, 'black', { opt }),
         cy(`플라멩고 ${v} 위 갓 (Ø${r * 2000}, 원뿔)`, x, z, at(shades[0][0] + shades[0][1] / 2), r, shades[0][1], 'shade', { opt, r2: 0.03 }),
@@ -492,6 +493,11 @@ export const PLAN: Plan = {
     // 싱크 위 창 블라인드 (실버 베네시안)
     ...Array.from({ length: 22 }, (_, i) => bx('블라인드', 379, 312.2, 476, 314.2, 1.1 + i * 0.043, 0.004, 'metal', { rot: [0.5, 0, 0] })),
     bx('다용도실 수납', 55, 118, 105, 230, 0, 1.9, 'white'),
+    // 쓰레기통 브라반티아 보 터치빈 11 + 23 L 소프트 베이지 (W 540 × D 312 × H 680): 조리 공간 창 쪽 벽, 싱크 정면 맞은편. 창턱(1,000)보다 낮음
+    bx('브라반티아 보 터치빈 11+23L 받침', 463.5, 114, 523.5, 148, 0, 0.012, 'black', { round: 0.004 }),
+    bx('브라반티아 보 터치빈 11+23L 소프트 베이지 (540 × 312 × 680)', 462.5, 113, 524.5, 149, 0.012, 0.628, 'softbeige', { round: 0.018 }),
+    bx('보 터치빈 뚜껑 (터치 오픈)', 462.5, 113, 524.5, 149, 0.645, 0.035, 'softbeige', { round: 0.015 }),
+    bx('보 터치빈 뚜껑 이음', 463, 148.6, 524, 149.2, 0.64, 0.005, 'frame'),
     // 워시타워: 세탁실 문을 열면 정면이 보이도록 문 맞은편 벽에 붙이고 문 중심(y 140)에 맞춤 (2026-12-28 사용자)
     // LG 트롬 오브제컬렉션 워시타워 (약 700 × 830 × 1,890): 아래 세탁기(네이처 그린) · 가운데 조작부(블랙 글라스 띠 + 표시창) · 위 건조기(밝은 베이지 화이트) 투톤
     bx('LG 워시타워 세탁기 (아래, 네이처 그린, 약 700 × 830 × 1,890 중)', 882, 100, 977, 180, 0, 0.86, 'washer', { round: 0.01 }),
@@ -751,7 +757,7 @@ export const PLAN: Plan = {
       { v: 'storm', label: 'VIEN STORM' }, { v: 'steel', label: 'VIEN STEEL' },
     ] },
     { id: 'pendant', label: '식탁 펜던트 (비비아 플라멩고)', initial: '1510', choices: [
-      { v: '1510', label: '1510 오리지널 · Ø700 × 930 (하단 1,303)' }, { v: '1575', label: '1575 코리아 커스텀 · Ø450 × 600 (하단 1,500)' }, { v: 'none', label: '없음' },
+      { v: '1510', label: '1510 · Ø700 × H800 (하단 1,438)' }, { v: '1575', label: '1575 미니 코리아 커스텀 · Ø450 × H600 (하단 1,500)' }, { v: 'none', label: '없음' },
     ] },
   ],
   views: {

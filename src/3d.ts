@@ -164,6 +164,7 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   teak: std('#ffffff', 0.5, 0, { map: T.teak }),
   blue: std('#a9c4dc', 0.35),
   washer: std('#7d8b74', 0.45),      // 워시타워 아래 세탁기 (네이처 그린, 색상 옵션으로 교체)
+  softbeige: std('#d8ccb8', 0.55),   // 브라반티아 소프트 베이지
   washerTop: std('#e2d8c7', 0.45),   // 워시타워 위 건조기 (네이처 베이지)
   ledbar: std('#fff1cc', 0.5, 0, { emissive: new THREE.Color('#ffd28a'), emissiveIntensity: 3 }),
   shade: std('#f3ead8', 0.7, 0, { emissive: new THREE.Color('#ffdca8'), emissiveIntensity: 0.25 }),
