@@ -2,6 +2,21 @@ import * as THREE from 'three';
 import elliot from './finishes/elliot.jpg';
 import wagner from './finishes/wagner-2012-4.jpg';
 import everoak from './finishes/everoak.jpg';
+import vienBase from './finishes/vien-snow-600x1200.jpg';
+import vienPt from './finishes/vien-snow-pt-600x1200.jpg';
+import vienFloor from './finishes/vien-snow-600x600.jpg';
+import ivoryBase from './finishes/luce-ivory-600x1200.jpg';
+import ivoryGv from './finishes/luce-ivory-gv-600x1200.jpg';
+import ivoryFloor from './finishes/luce-ivory-600x600.jpg';
+import ashBase from './finishes/luce-ash-600x1200.jpg';
+import ashGv from './finishes/luce-ash-gv-600x1200.jpg';
+import ashFloor from './finishes/luce-ash-600x600.jpg';
+import stormPt from './finishes/vien-storm-pt-600x1200.jpg';
+import stormFloor from './finishes/vien-storm-600x600.jpg';
+import steelPt from './finishes/vien-steel-pt-600x1200.jpg';
+import steelFloor from './finishes/vien-steel-600x600.jpg';
+import ltIvory from './finishes/lt-ivory-600x1200.jpg';
+import posIvory from './finishes/pos-ivory-600x600.jpg';
 
 async function decode(url: string) {
   const image = new Image();
@@ -10,7 +25,8 @@ async function decode(url: string) {
   return image;
 }
 
-const [floor, wall, film] = await Promise.all([elliot, wagner, everoak].map(decode));
+const [floor, wall, film, vBase, vPt, vFloor, iBase, iGv, iFloor, aBase, aGv, aFloor, sPt, sFloor, tPt, tFloor, ltIv, posIv] = await Promise.all(
+  [elliot, wagner, everoak, vienBase, vienPt, vienFloor, ivoryBase, ivoryGv, ivoryFloor, ashBase, ashGv, ashFloor, stormPt, stormFloor, steelPt, steelFloor, ltIvory, posIvory].map(decode));
 
 // The manufacturer's square preview contains 14 rows with 1/4-board offsets.
 // Use one joint-free stretch per row, then stagger seven lanes of two boards.
@@ -52,9 +68,47 @@ function sample(image: HTMLImageElement | HTMLCanvasElement, span?: number) {
   return map;
 }
 
+/** 타일 한 장 사진에 줄눈(2 mm)을 둘러 w × h m 반복 텍스처로. UV는 월드 m 단위로 깐다 */
+function tileSheet(image: HTMLImageElement | HTMLCanvasElement, w: number, h: number, grout = '#d9d3c8') {
+  const c = document.createElement('canvas');
+  c.width = image.width; c.height = image.height;
+  const g = c.getContext('2d')!;
+  g.drawImage(image, 0, 0);
+  const t = Math.max(2, Math.round(c.width * .002 / w));
+  g.fillStyle = grout;
+  g.fillRect(0, 0, c.width, t / 2); g.fillRect(0, c.height - t / 2, c.width, t / 2);
+  g.fillRect(0, 0, t / 2, c.height); g.fillRect(c.width - t / 2, 0, t / 2, c.height);
+  const map = sample(c);
+  map.repeat.set(1 / w, 1 / h);
+  return map;
+}
+
+const tileSet = (base: HTMLImageElement | HTMLCanvasElement, point: HTMLImageElement | HTMLCanvasElement, floor: HTMLImageElement | HTMLCanvasElement) =>
+  ({ base: tileSheet(base, .6, 1.2), point: tileSheet(point, .6, 1.2), floor: tileSheet(floor, .6, .6) });
+
 // Swatch coverage and relief are estimates. The photos contain no height data.
 export const finishes = {
   floor: sample(boards()),
   wall: sample(wall, .28),
   film: sample(film, 1.22),
+  // 신성그룹 VIEN SNOW (중국산 포쉐린, 600×1200 · 600×600). 벽은 세로 시공
+};
+
+/** 안방 욕실 타일 후보 (신성그룹 홈페이지 패턴도). 벽 600×1200 세로, 바닥 600×600. 포인트(PT·GV)는 가는 줄 홈 */
+export const ensuiteTiles = {
+  vien: tileSet(vBase, vPt, vFloor),
+  luceAsh: tileSet(aBase, aGv, aFloor),
+  luceIvory: tileSet(iBase, iGv, iFloor),
+};
+
+/** 현관 바닥: 신성그룹 LT IVORY 600×1200 (중국산, 아이보리 슬레이트 결). 사진 가로가 1,200 */
+export const entryTile = tileSheet(ltIv, 1.2, .6, '#b3aa98');
+
+/** 베란다·세탁실 바닥: 신성그룹 POS IVORY 600×600 (중국산, 아이보리 그레이 콘크리트 결) */
+export const serviceTile = tileSheet(posIv, .6, .6, '#a39e95');
+
+/** 공용 욕실 타일 후보 (신성그룹 VIEN, 중국산): 벽 전체 PT 600×1200 세로, 바닥 기본 600×600 */
+export const bathTiles = {
+  storm: { point: tileSheet(sPt, .6, 1.2, '#8f8a84'), floor: tileSheet(sFloor, .6, .6, '#8f8a84') },
+  steel: { point: tileSheet(tPt, .6, 1.2, '#6f6863'), floor: tileSheet(tFloor, .6, .6, '#6f6863') },
 };

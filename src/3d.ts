@@ -1,4 +1,4 @@
-import { finishes, floorSize } from './finishes';
+import { finishes, floorSize, ensuiteTiles, bathTiles, entryTile, serviceTile } from './finishes';
 import { wishbone } from './ch24';
 // three.js 렌더러: plan.ts의 데이터(방 · 벽 · 개구부 · 가구)를 그대로 3D로 만든다.
 import * as THREE from 'three';
@@ -87,6 +87,17 @@ const T = {
   ash: tex(512, grain([232, 214, 186], 12, 90)),
   teak: tex(512, grain([176, 118, 70], 24)),
   stone: tex(512, travertine, [1.5, 1]),
+  /** 패브릭 접합유리 누드베이지: 베이지 바탕에 굵기가 고르지 않은 가로·세로 실이 성글게 엮인 망사 (제품 사진 기준) */
+  fabglass: tex(512, (g, n) => {
+    g.fillStyle = '#cdb99c'; g.fillRect(0, 0, n, n);
+    const cells = 32, c = n / cells;
+    for (let i = 0; i < cells; i++) for (const vert of [false, true]) {
+      const p = i * c + (rnd() - .5) * 1.5, w = 2 + rnd() * 2.2;
+      g.fillStyle = `rgba(${236 + rnd() * 12},${228 + rnd() * 10},${210 + rnd() * 10},${.55 + rnd() * .3})`;
+      if (vert) g.fillRect(p, 0, w, n); else g.fillRect(0, p, n, w);
+    }
+    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(150,128,100,${rnd() * .12})`; g.fillRect(rnd() * n, rnd() * n, 4 + rnd() * 30, 2 + rnd() * 6); }
+  }, [4.5, 13]),
   stoneBump: tex(512, travertine, [1.5, 1], false),
   rattan: tex(128, weaveDraw('#cdbf9f', '#b29f78', 8), [6, 3]),
   weave: tex(1024, (g,n) => {
@@ -104,6 +115,8 @@ const T = {
     }
   }),
   brushed: tex(256, brushed, [1, 1], false),
+  // 세로 리브 타일: 1장 = 0.2 m 폭에 리브 8줄 (월드 m 단위 UV)
+  flute: tex(256, (g, n) => { g.fillStyle = '#ece3d4'; g.fillRect(0, 0, n, n); for (let x = 0; x < n; x += 32) { const gr = g.createLinearGradient(x, 0, x + 32, 0); gr.addColorStop(0, '#d9cfbf'); gr.addColorStop(.25, '#f1e9db'); gr.addColorStop(.7, '#ece3d4'); gr.addColorStop(1, '#d2c8b8'); g.fillStyle = gr; g.fillRect(x, 0, 32, n); } }, [5, 5]),
   rug: tex(256, speckle(225, 245, 3), [4, 4]),
 };
 function std(color: string, roughness = 0.8, metalness = 0, extra: THREE.MeshStandardMaterialParameters = {}) {
@@ -125,6 +138,7 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   stone: std('#ffffff', 0.78, 0, { map: T.stone, bumpMap: T.stoneBump, bumpScale: 0.5 }),
   glass: new THREE.MeshPhysicalMaterial({ color: '#dfeeee', roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 1.6 }),
   fabric: std('#f6f1e4', 0.95, 0, { transparent: true, opacity: 0.66, depthWrite: false, side: THREE.DoubleSide, bumpMap: T.clothBump, bumpScale: 0.3 }),
+  fabglass: new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: T.fabglass, roughness: .22, metalness: 0, transparent: true, opacity: .74, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2 }),
   frost: std('#f4f1e8', 0.35, 0, { transparent: true, opacity: 0.86 }),
   mirror: std('#dfe6e8', 0.08, 0.85, { envMapIntensity: 2.2 }),   // 실제 반사는 아님: 환경맵만 비치는 근사 거울
   rattan: std('#ffffff', 1, 0, { map: T.rattan }),
@@ -136,7 +150,13 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   book: std('#8a6f5a', 0.9),
   fog: std('#E4DAD0', 0.6),
   film: std('#F1E9D6', 0.55),
-  sand: std('#e3d9c7', 0.45),   // LG 스타일러 샌드베이지
+  sand: std('#e3d9c7', 0.45),
+  flute: std('#ffffff', .5, 0, { map: T.flute, bumpMap: T.flute, bumpScale: .6 }),
+  taupe: std('#a59c90', .75),
+  basin: std('#f7f5f0', .2),
+  vien: std('#ffffff', .82, 0, { map: ensuiteTiles.vien.base, bumpMap: ensuiteTiles.vien.base, bumpScale: .35 }),
+  vienpt: std('#ffffff', .82, 0, { map: ensuiteTiles.vien.point, bumpMap: ensuiteTiles.vien.point, bumpScale: .9 }),
+  b2pt: std('#ffffff', .82, 0, { map: bathTiles.storm.point, bumpMap: bathTiles.storm.point, bumpScale: .9 }),   // LG 스타일러 샌드베이지
   steel: std('#b8b5ae', 0.5, 0.6, { roughnessMap: T.brushed }),   // 무광 실버(스텐) 상판
   ash: std('#ffffff', 0.55, 0, { map: T.ash }),
   teak: std('#ffffff', 0.5, 0, { map: T.teak }),
@@ -147,11 +167,16 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
 
 /** 바닥: 방 크기에 맞춰 실제 판 폭(마루 190mm, 타일 600각)으로 반복 */
 const tileTex = tex(512, tiles);
+const ensuiteFloor: THREE.MeshStandardMaterial[] = [], bathFloor: THREE.MeshStandardMaterial[] = [];
+const ensuiteFloorMat = (t: THREE.Texture) => new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: .3, roughness: .85 });
 function floorMaterial(kind: Room['floor'], w: number, d: number, x: number, z: number): THREE.MeshStandardMaterial {
-  const t = (kind === 'wood' ? finishes.floor : tileTex).clone();
+  const t = (kind === 'wood' ? finishes.floor : kind === 'vien' ? ensuiteTiles.vien.floor : kind === 'bath2' ? bathTiles.storm.floor : kind === 'entry' ? entryTile : kind === 'service' ? serviceTile : tileTex).clone();
   t.needsUpdate = true;
-  if (kind === 'wood') t.repeat.set(w / floorSize[0], d / floorSize[1]); else t.repeat.set(w / 0.6, d / 0.6);
+  if (kind === 'wood') t.repeat.set(w / floorSize[0], d / floorSize[1]); else if (kind === 'entry') t.repeat.set(w / 1.2, d / 0.6); else t.repeat.set(w / 0.6, d / 0.6);
   t.offset.set(x * t.repeat.x / w, -z * t.repeat.y / d);
+  if (kind === 'vien') { const m = ensuiteFloorMat(t); ensuiteFloor.push(m); return m; }
+  if (kind === 'bath2') { const m = ensuiteFloorMat(t); bathFloor.push(m); return m; }
+  if (kind === 'entry' || kind === 'service') return ensuiteFloorMat(t);   // 무광 석재 질감, 옵션으로 교체
   return new THREE.MeshStandardMaterial({ map: t, roughness: kind === 'wood' ? .62 : 0.35 });
 }
 
@@ -181,6 +206,29 @@ controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.495;
 controls.minDistance = 0.7;
 controls.maxDistance = 28;
+/** 실내 시점은 제자리 둘러보기: 회전 중심을 카메라 바로 앞에 두고, 화면을 잡아 끄는 방향(오른쪽으로 끌면 왼쪽을 봄)으로 돈다.
+ *  휠은 시선 방향으로 앞뒤 이동. 전체·평면처럼 위에서 보는 시점만 기존 궤도 회전·줌을 쓴다 */
+let lookAround = false;
+function setLookAround(on: boolean) {
+  lookAround = on;
+  controls.rotateSpeed = on ? -0.45 : 1;
+  controls.enableZoom = !on;
+  controls.panSpeed = on ? 250 : 1;   // 팬 이동량은 회전 중심 거리에 비례하므로 0.01 m 거리를 보정
+  controls.minDistance = on ? 0.001 : 0.7;
+  controls.minPolarAngle = on ? Math.PI * 0.08 : 0;
+  controls.maxPolarAngle = on ? Math.PI * 0.92 : Math.PI * 0.495;
+  if (on) {
+    const dir = controls.target.clone().sub(camera.position).normalize();
+    controls.target.copy(camera.position).addScaledVector(dir, 0.01);
+  }
+}
+renderer.domElement.addEventListener('wheel', e => {
+  if (!lookAround || !controls.enabled) return;
+  e.preventDefault();
+  const dir = controls.target.clone().sub(camera.position).normalize();
+  const step = THREE.MathUtils.clamp(-e.deltaY * 0.0025, -0.4, 0.4);
+  camera.position.addScaledVector(dir, step); controls.target.addScaledVector(dir, step);
+}, { passive: false });
 
 const groups = {
   floor: new THREE.Group(), walls: new THREE.Group(), ceiling: new THREE.Group(),
@@ -198,9 +246,28 @@ function optGroup(g: string, v: string) {
   if (!grp) { grp = new THREE.Group(); grp.name = key; optGroups.set(key, grp); scene.add(grp); }
   return grp;
 }
+/** 바닥 재질의 텍스처만 바꾸고 방 크기에 맞춘 반복·오프셋은 유지 */
+function swapFloor(mats: THREE.MeshStandardMaterial[], src: THREE.Texture) {
+  for (const m of mats) {
+    const t = src.clone(); t.repeat.copy(m.map!.repeat); t.offset.copy(m.map!.offset); t.needsUpdate = true;
+    m.map = m.bumpMap = t; m.needsUpdate = true;
+  }
+}
 function setOption(g: string, v: string) {
   if (g === 'pendant') pendantOn = v !== 'none';
   // 수납장 필름: 미카도는 실물 관찰을 토대로 포그 그레이보다 살짝 밝게 잡은 비교색
+  if (g === 'ensuiteTile') {
+    // 바탕(벽·바닥)과 포인트 텍스처를 후보별로 교체. 바닥은 방 크기에 맞춘 반복을 유지
+    const set = ensuiteTiles[v as keyof typeof ensuiteTiles];
+    MATS.vien.map = MATS.vien.bumpMap = set.base; MATS.vienpt.map = MATS.vienpt.bumpMap = set.point;
+    MATS.vien.needsUpdate = MATS.vienpt.needsUpdate = true;
+    swapFloor(ensuiteFloor, set.floor);
+  }
+  if (g === 'bathTile') {
+    const set = bathTiles[v as keyof typeof bathTiles];
+    MATS.b2pt.map = MATS.b2pt.bumpMap = set.point; MATS.b2pt.needsUpdate = true;
+    swapFloor(bathFloor, set.floor);
+  }
   if (g === 'film') MATS.film.color.set(v === 'mikado' ? '#EAE0D6' : v === 'fog' ? '#E4DAD0' : '#F1E9D6');
   for (const [key, grp] of optGroups) if (key.startsWith(g + ':')) grp.visible = key === `${g}:${v}`;
 }
@@ -333,6 +400,15 @@ for (const p of PLAN.parts) {
     : p.kind === 'cyl' ? new THREE.CylinderGeometry(p.r2 ?? p.r, p.r, p.h, 48) : new THREE.IcosahedronGeometry(p.r, 2);
   // Match adjacent film strips in elevation, including narrow cabinet slats.
   const m = mesh(geo, MATS[p.mat], p.name, parent);
+  if (p.kind === 'box' && (p.mat === 'flute' || p.mat === 'vien' || p.mat === 'vienpt' || p.mat === 'b2pt')) {
+    // 축 정렬 판: 면 방향에 맞춰 월드 좌표(m)로 UV를 다시 깐다 → 리브 간격이 판 크기와 무관
+    const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      const wx = pos.getX(i) + p.p[0], wy = pos.getY(i) + p.p[1], wz = pos.getZ(i) + p.p[2];
+      const nx = Math.abs(nor.getX(i)), ny = Math.abs(nor.getY(i)), nz = Math.abs(nor.getZ(i));
+      uv.setXY(i, ny > nx && ny > nz ? wx : nx > nz ? wz : wx, ny > nx && ny > nz ? wz : wy);   // 윗면·밑면은 x·z
+    }
+  }
   if (p.kind === 'box' && p.mat === 'everoak') {
     if (p.name === '간살 도어 바탕') m.material = recessedFilm;
     const uv = geo.attributes.uv;
@@ -347,6 +423,12 @@ for (const p of PLAN.parts) {
     // 실제 반사 거울: 얇은 쪽이 x인 판의 +x 면 바로 앞에 반사면을 둔다
     const r = new Reflector(new THREE.PlaneGeometry(p.s[2], p.s[1]), { textureWidth: 1024, textureHeight: 1024, color: 0xdfe4e4 });
     r.position.set(p.p[0] + p.s[0] / 2 + 0.002, p.p[1], p.p[2]); r.rotation.y = Math.PI / 2; r.name = p.name;
+    parent.add(r); reflectors.push(r);
+  }
+  if (p.kind === 'box' && p.tag === 'reflect-z') {
+    // 얇은 쪽이 z인 판(+z를 바라보는 거울)
+    const r = new Reflector(new THREE.PlaneGeometry(p.s[0], p.s[1]), { textureWidth: 1024, textureHeight: 1024, color: 0xdfe4e4 });
+    r.position.set(p.p[0], p.p[1], p.p[2] + p.s[2] / 2 + 0.002); r.name = p.name;
     parent.add(r); reflectors.push(r);
   }
 }
@@ -380,6 +462,13 @@ function buildDoor(def: Door) {
       faces[inward > 0 ? 4 : 5] = MATS[def.swingSideMat];
       panel.material = faces;
     }
+  } else if (def.style === 'glass') {
+    // 간살 유리 중문: 프레임(폭 50) + 세로살 2개(3칸) + 위·아래 가로살, 칸마다 접합유리
+    const f = 0.05, b = 0.028, fr = MATS[def.mat ?? 'everoak'];
+    add(f, w - f, f, h - f, 0.012, MATS.fabglass);
+    add(0, f, 0, h, th, fr); add(w - f, w, 0, h, th, fr); add(0, w, 0, f + 0.02, th, fr); add(0, w, h - f, h, th, fr);
+    for (const k of [1 / 3, 2 / 3]) add(f + (w - 2 * f) * k - b / 2, f + (w - 2 * f) * k + b / 2, f, h - f, th * 0.75, fr);
+    for (const y of [0.4, h - 0.4]) add(f, w - f, y - b / 2, y + b / 2, th * 0.75, fr);
   } else {
     const f = 0.045, oak = MATS[def.mat ?? 'oak'];
     add(f, w - f, f, h - f, 0.012, MATS.fabric);
@@ -390,7 +479,7 @@ function buildDoor(def: Door) {
   const hx = w - 0.09;                               // 손잡이는 경첩 반대쪽
   for (const side of [-1, 1]) {
     if (def.handle === 'lever') { add(hx - 0.125, hx + 0.012, 0.988, 1.012, 0.014, MATS.metal, side * (th / 2 + 0.04)); add(hx - 0.01, hx + 0.01, 0.99, 1.01, 0.05, MATS.metal, side * (th / 2 + 0.02)); }
-    if (def.handle === 'bar') add(hx - 0.018, hx + 0.018, 0.93, 1.1, 0.02, MATS.metal, side * (th / 2 + 0.01));
+    if (def.handle === 'bar') def.style === 'glass' ? add(w - 0.03, w - 0.012, 0.75, 1.35, 0.02, MATS[def.mat ?? 'oak'], side * (th / 2 + 0.01)) : add(hx - 0.018, hx + 0.018, 0.93, 1.1, 0.02, MATS.metal, side * (th / 2 + 0.01));
     if (def.handle === 'recess') add(hx - 0.011, hx + 0.011, 0.95, 1.05, 0.006, MATS.metal, side * (th / 2 + 0.002));
   }
   if (h < H - 0.05) {
@@ -528,7 +617,7 @@ function frameView() {
   const focus = document.querySelector<HTMLElement>('[data-view].on')?.dataset.view;
   const closeup = focus === 'sofa' || focus === 'cabinet';
   camera.fov = closeup ? THREE.MathUtils.clamp(2 * Math.atan((focus === 'sofa' ? .78 : .56) * innerHeight / (innerWidth-side)) * 180 / Math.PI, 44, 107) : 43;
-  if (focus === 'powder' || focus === 'hall') camera.fov = focus === 'powder' ? 89 : 64;
+  if (focus === 'powder' || focus === 'hall' || focus === 'bath' || focus === 'bath2' || focus === 'jungmun') camera.fov = focus === 'jungmun' ? 70 : focus === 'powder' ? 89 : focus === 'bath' ? 92 : focus === 'bath2' ? 92 : 64;
   if (side || lift) camera.setViewOffset(innerWidth + side, innerHeight, side, lift / 2, innerWidth, innerHeight);
   camera.updateProjectionMatrix();
 }
@@ -547,6 +636,7 @@ function view(key: string) {
   ceiling.checked = groups.ceiling.visible = !['all','top'].includes(key);
   camera.position.set(...v.cam);
   controls.target.set(...v.target);
+  setLookAround(!['all', 'top'].includes(key));
   controls.update();
 }
 const nav = document.getElementById('views')!;
@@ -700,7 +790,8 @@ addEventListener('pointermove', e => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
-  if (walk.on) { walk.yaw -= dx * 0.004; walk.pitch = Math.max(-1.2, Math.min(1.2, walk.pitch - dy * 0.004)); }
+  // 화면을 잡아 끄는 방식(궤도 보기·로드뷰와 같은 방향): 오른쪽으로 끌면 왼쪽을, 아래로 끌면 위를 본다
+  if (walk.on) { walk.yaw += dx * 0.004; walk.pitch = Math.max(-1.2, Math.min(1.2, walk.pitch + dy * 0.004)); }
 });
 addEventListener('pointerup', e => {
   if (drag && drag.moved < 6) { const st = doorAt(e.clientX, e.clientY); if (st) toggleDoor(st); }
@@ -773,6 +864,8 @@ document.getElementById('status')!.textContent = `공간 ${PLAN.rooms.length} ·
 if (hashArgs.get('doors') === 'open') for (const st of doorStates) { st.target = st.t = 1; applyDoor(st); }
 const w0 = hashArgs.get('walk')?.split('_').map(Number);
 if (w0?.length === 3) setWalk(true, { x: w0[0], z: w0[1], yaw: (w0[2] * Math.PI) / 180 });
+// 기본은 걸어다니기. 주소에 시점(#bath2 등)이나 walk=를 주면 그대로 따른다
+else if (!Object.hasOwnProperty.call(PLAN.views, startView) && !hashArgs.has('selftest')) { setWalk(true); document.querySelectorAll('[data-view].on').forEach(b => b.classList.remove('on')); }
 if (hashArgs.get('fov')) { camera.fov = +hashArgs.get('fov')!; camera.updateProjectionMatrix(); }
 if (hashArgs.get('people') === '0') { const e = document.getElementById('people') as HTMLInputElement; e.checked = false; e.dispatchEvent(new Event('change')); }
 if (hashArgs.has('selftest')) {

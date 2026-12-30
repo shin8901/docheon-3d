@@ -11,10 +11,14 @@ assert(upper.every(p=>['1','2'].includes(p.opt.v)));
 assert(upper.some(p=>p.opt.v==='1' && p.name==='간살'));
 assert.equal(upper.filter(p=>p.opt.v==='2' && p.name==='원목 노브').length,2);
 assert.equal(PLAN.parts.find(p=>p.name.startsWith('TV 벽 마감')).mat,'white');
-assert.equal(PLAN.parts.filter(p=>p.name.includes('사비석') && p.mat==='stone').length,2);
+assert.equal(PLAN.parts.filter(p=>p.name.includes('사비석') || p.mat==='stone').length,0, 'no stone base under the TV wall');
+{ const d = PLAN.doors.filter(d=>d.name.startsWith('중문')); assert.deepEqual(d.map(d=>[d.type,d.style,d.mat]), [['slide','glass','everoak']]); }
+assert.equal(PLAN.parts.filter(p=>p.name.startsWith('중문 옆 벽 마감')).length, 2, '중문 opening closed on both sides');
+assert.equal(PLAN.rooms.find(r=>r.name==='현관').floor, 'entry', 'entrance floor is LT IVORY');
+for (const n of ['다용도실','발코니 (세탁)','안방 발코니']) assert.equal(PLAN.rooms.find(r=>r.name===n).floor, 'service', n + ' floor is POS IVORY');
 assert.equal(options.film.initial,'mikado');
 for(const view of ['sofa','cabinet','bar','prep']) assert(PLAN.views[view]);
-console.log('OK: TV wall, stone base, upper cabinets, films and camera presets');
+console.log('OK: TV wall without stone base, sliding fabric-glass 중문, upper cabinets, films and camera presets');
 
 assert.equal(PLAN.chairs.length, 2);
 const table = PLAN.parts.find(p=>p.name.startsWith('식탁 상판'));
@@ -40,7 +44,7 @@ assert.equal(PLAN.parts.find(p=>p.name==='홈바 하부장').mat,'everoak');
 assert.equal(PLAN.parts.find(p=>p.name==='변기 위 오크 수납장').mat,'oak');
 console.log('OK: dedicated home bar film in both variants');
 assert.deepEqual(PLAN.doors.filter(d=>d.mat==='everoak' && !d.swingSideMat).map(d=>d.name),
-  ['입구방 문','서재 2 문','안방 슬라이딩 도어']);
+  ['중문','입구방 문','서재 2 문','안방 슬라이딩 도어']);
 const bathrooms = PLAN.doors.filter(d=>d.swingSideMat);
 assert.deepEqual(bathrooms.map(d=>d.name), ['거실 욕실 문','안방 욕실 문']);
 assert(bathrooms.every(d=>d.swingTo && d.mat==='everoak' && d.swingSideMat==='white'));
@@ -63,3 +67,23 @@ const cab = PLAN.parts.find(p=>p.name.startsWith('파우더룸 하부장'));
 assert(Math.abs(cab.p[2]-cab.s[2]/2 - mirror.p[2]+mirror.s[2]/2) < 1e-6, 'vanity and mirror start at the same wall');
 assert.equal(named('스타일러 (600 × 605 × 1,960, 샌드베이지)').length, 1);
 console.log('OK: powder room 2x2 drawers, wall shelves and hall styler');
+const ensuite = n => PLAN.parts.filter(p=>p.name.startsWith(n));
+assert.equal(ensuite('욕실 하부 타일 단').length, 2);
+assert(ensuite('욕실 거울 기둥')[0].s[1] > 1.1, 'mirror column runs to the ceiling');
+assert(ensuite('욕실 거울 (기둥 위)')[0].tag === 'reflect');
+assert(PLAN.parts.filter(p=>p.name==='욕실 벽 타일' && p.mat==='vienpt').length > 0, 'VIEN SNOW PT in the recesses');
+assert.equal(PLAN.rooms.find(r=>r.name==='안방 욕실').floor, 'vien');
+// 공용 욕실은 기존 타일 유지
+assert(!PLAN.rooms.filter(r=>r.name!=='안방 욕실').some(r=>r.floor==='vien'));
+assert.equal(PLAN.walls.find(w=>w.name==='다용도실 하부 벽').openings.filter(o=>o.kind==='niche').length, 2);
+assert(ensuite('세면 수전 출수구 (필로토')[0]);
+console.log('OK: master bathroom ledge, mirror column, fluted recesses, niches and Pilotto faucet');
+assert.deepEqual(options.ensuiteTile.choices.map(c=>c.v), ['vien','luceAsh','luceIvory']);
+console.log('OK: master bathroom tile selector with three Shinsung candidates');
+const shared = n => PLAN.parts.filter(p=>p.name.startsWith(n));
+assert(shared('심리스 세면대 상판').length === 1 && shared('심리스 세면대 볼 바닥').length === 1, 'seamless basin in the shared bath');
+assert.equal(PLAN.rooms.find(r=>r.name==='거실 욕실').floor, 'bath2');
+{ const w = shared('조적벽 (샤워·변기 사이, 천장까지)'); assert(w.length === 1, 'masonry wall between shower and toilet'); }
+assert(PLAN.parts.filter(p=>p.name==='욕실 벽 타일' && p.mat==='b2pt').length >= 4, 'PT tiles on every shared-bath wall');
+assert.deepEqual(options.bathTile.choices.map(c=>c.v), ['storm','steel']);
+console.log('OK: shared bath seamless basin, oak cabinets and VIEN STORM/STEEL selector');

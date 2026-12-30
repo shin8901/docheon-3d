@@ -14,7 +14,7 @@ canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-ind
 @media(max-width:700px){#togglePanel{top:10px;right:10px}aside{height:40vh}#hint{font-size:10px;padding:6px}}
 </style></head>
 <body>
-<header><small class="k">DONGCHEON THE EAST · 33PY</small><h1>전체 세대 3D</h1><p>거실 04　/　화이트 벽 · 사비석 하부 단</p><p id="status">3D 모델을 불러오는 중…</p></header>
+<header><small class="k">DONGCHEON THE EAST · 33PY</small><h1>전체 세대 3D</h1><p>거실 04　/　화이트 벽 · 중문 패브릭 접합유리</p><p id="status">3D 모델을 불러오는 중…</p></header>
 <button id="togglePanel" aria-controls="panel" aria-expanded="true">접기</button>
 <aside id="panel">
 <div class="picks"><strong>홈바 상부장</strong><div class="row"><button data-upper="1">간살 도어</button><button data-upper="2">우드 + 노브</button></div></div>
@@ -35,12 +35,12 @@ canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-ind
 <label><input id="labels" type="checkbox"> 공간 이름·치수</label>
 <div class="row"><button id="shot">PNG 저장</button><button id="savePlan">평면 JSON</button><button id="saveScene">씬 JSON</button></div>
 <details><summary>반영 기준</summary><ul>
-<li>거실 04 · 흰 벽과 사비석 질감의 낮은 단으로 확정. 조리대 2인치 호른 8W 확산형은 인덕션과 싱크 위 각 2개. 광량은 비교용.</li>
+<li>거실 04 · 흰 벽으로 확정(사비석·포비석 하부 단 없음). 현관 중문은 에버오크 간살 + 패브릭 접합유리 누드베이지 한 판 슬라이딩. 조리대 2인치 호른 8W 확산형은 인덕션과 싱크 위 각 2개. 광량은 비교용.</li>
 <li>평면: 12/21 디자인제안서 전열도(1:70)를 환산. 실측 스캔본의 4,792 · 4,605 · 3,660과 대조해 축척을 맞춤. "약" 표시는 환산값</li>
 <li>확정 반영: 주방 바닥 마루, 주방 입구는 기둥·패브릭 없이 개방, 파우더룸 요청 시안(스텐 상판·큰 거울·깊이 300 단), 층고 2,273</li>
 <li>선택 가능: 거실 도어 ALT 1~5, 홈바 간살 또는 우드 + 노브, 식탁 펜던트, 조리대 높이</li>
-<li>걸어다니기: 벽·키 큰 가구·닫힌 문은 통과할 수 없음. 문은 종류대로(여닫이/슬라이딩) 움직임</li>
-<li>리얼리티: 제조사 샘플 이미지(마루·벽지·홈바), 절차적 사비석·스텐, 접촉 음영(GTAO), 낮/저녁 조명. 매입등 위치는 조명회로도 기준, 밝기는 연출값</li>
+<li>걸어다니기(처음 열면 기본): 벽·키 큰 가구·닫힌 문은 통과할 수 없음. 문은 종류대로(여닫이/슬라이딩) 움직임</li>
+<li>리얼리티: 제조사 샘플 이미지(마루·벽지·홈바), 절차적 스텐·패브릭 유리, 접촉 음영(GTAO), 낮/저녁 조명. 매입등 위치는 조명회로도 기준, 밝기는 연출값</li>
 <li>마감재: 벽지 KCC신한 파사드 2012-4 바그너, 마루 구정마루 블론테 엘리엇 오크(판 230 × 2,420), 홈바 필름 한솔 에버오크 내추럴. 미카도 화이트는 포그 그레이보다 살짝 밝게 표현한 비교색. 엠보 깊이·광택·벽지와 필름의 무늬 크기는 추정값. 실제 마감은 실물 샘플로 확인</li>
 <li>12/28 시안 반영: 파우더룸 띄움 하부장(폭 1,700), 복도 붙박이장 + 스타일러, 안방 붙박이장 5짝, 냉장고장 끝장 100 후퇴. 복도 통로 폭은 실측 도면 기준 약 1,120(시안 표기 950)</li>
 <li>세 번째 시안 반영: 수납장 필름 선택(미카도 화이트 / 안도 크림 / 포그 그레이), 입구방·중간방 책상과 에어컨 위치, 공용 욕실(조적벽 뒤 샤워), 안방 욕실(조적벽 + 욕조). 욕실 조적벽·욕조 치수와 수전 위치는 추정</li>
@@ -48,6 +48,6 @@ canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-ind
 <li>가구·창 높이·문 높이·중창 크기는 추정</li>
 </ul>실측·시공용 도면이 아닙니다.</details>
 </aside>
-<footer id="hint">드래그: 회전 · 스크롤: 확대 · 우클릭 드래그: 이동 · 문 클릭: 여닫기</footer>
+<footer id="hint">드래그: 둘러보기 · 스크롤: 앞뒤 이동(전체·평면은 확대) · 우클릭 드래그: 이동 · 문 클릭: 여닫기</footer>
 <script type="module">/*BUNDLE*/</script>
 </body></html>
