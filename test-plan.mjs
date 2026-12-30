@@ -12,7 +12,7 @@ assert(upper.some(p=>p.opt.v==='1' && p.name==='간살'));
 assert.equal(upper.filter(p=>p.opt.v==='2' && p.name==='원목 노브').length,2);
 assert.equal(PLAN.parts.find(p=>p.name.startsWith('TV 벽 마감')).mat,'white');
 assert.equal(PLAN.parts.filter(p=>p.name.includes('사비석') || p.mat==='stone').length,0, 'no stone base under the TV wall');
-{ const d = PLAN.doors.filter(d=>d.name.startsWith('중문')); assert.deepEqual(d.map(d=>[d.type,d.style,d.mat]), [['slide','glass','everoak']]); }
+{ const d = PLAN.doors.filter(d=>d.name.startsWith('중문')); assert.deepEqual(d.map(d=>[d.type,d.style,d.mat,d.handle]), [['slide','glass','everoak','none']]); }
 assert.equal(PLAN.parts.filter(p=>p.name.startsWith('중문 옆 벽 마감')).length, 2, '중문 opening closed on both sides');
 assert.equal(PLAN.rooms.find(r=>r.name==='현관').floor, 'entry', 'entrance floor is LT IVORY');
 for (const n of ['다용도실','발코니 (세탁)','안방 발코니']) assert.equal(PLAN.rooms.find(r=>r.name===n).floor, 'service', n + ' floor is POS IVORY');
@@ -95,6 +95,8 @@ assert(PLAN.parts.some(p=>p.name.startsWith('욕실 세로 간접등 (거울 기
   const oven = f('빌트인 오븐'), wall = PLAN.walls.find(w=>w.name.startsWith('조리 공간·통로 사이 벽'));
   assert(oven.p[0] - oven.s[0]/2 >= wall.from[0] + wall.t/2 - 1e-6, 'oven sits outside the cooking-space wall, not cut by it');
   assert(!PLAN.parts.some(p=>p.name==='좁은 패널' || p.name.startsWith('키큰장 끝장')), 'one oven tall cabinet'); }
+{ const L = p => [p.p[0]-p.s[0]/2, p.p[0]+p.s[0]/2]; const top = PLAN.parts.find(p=>p.name==='홈바 스텐 상판'), up = PLAN.parts.find(p=>p.name.startsWith('홈바 스텐 뒷턱')), wall = PLAN.walls.find(w=>w.name==='다이닝 우측 벽');
+  const face = wall.from[0] - wall.t/2; assert(Math.abs(L(top)[1]-face) < 0.002 && Math.abs(L(up)[1]-face) < 0.002, 'home bar top and rolled upstand run to the dining wall'); }
 console.log('OK: master bathroom ledge, mirror column, fluted recesses, niches and Pilotto faucet');
 assert.deepEqual(options.ensuiteTile.choices.map(c=>c.v), ['vien','luceAsh','luceIvory']);
 console.log('OK: master bathroom tile selector with three Shinsung candidates');
