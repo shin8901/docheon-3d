@@ -82,6 +82,7 @@ assert(!PLAN.rooms.filter(r=>r.name!=='안방 욕실').some(r=>r.floor==='vien')
 assert.equal(PLAN.walls.find(w=>w.name==='다용도실 하부 벽').openings.filter(o=>o.kind==='niche').length, 2);
 assert(ensuite('세면 수전 출수구 (필로토')[0]);
 assert(PLAN.parts.some(p=>p.name.startsWith('욕실 세로 간접등 (거울 기둥 옆 틈)') && p.mat==='led'), 'vertical LED in the gap beside the mirror column');
+{ const top = PLAN.parts.find(p=>p.name.startsWith('주방 스텐 상판')); assert(Math.abs(top.s[1]-0.003)<1e-9 && Math.abs(top.p[1]+top.s[1]/2-0.89)<1e-9, 'kitchen counter is 3T stainless, top at 0.89'); }
 console.log('OK: master bathroom ledge, mirror column, fluted recesses, niches and Pilotto faucet');
 assert.deepEqual(options.ensuiteTile.choices.map(c=>c.v), ['vien','luceAsh','luceIvory']);
 console.log('OK: master bathroom tile selector with three Shinsung candidates');
