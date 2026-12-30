@@ -161,6 +161,8 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   ash: std('#ffffff', 0.55, 0, { map: T.ash }),
   teak: std('#ffffff', 0.5, 0, { map: T.teak }),
   blue: std('#a9c4dc', 0.35),
+  washer: std('#7d8b74', 0.45),      // 워시타워 아래 세탁기 (네이처 그린, 색상 옵션으로 교체)
+  washerTop: std('#e6dfd2', 0.45),   // 워시타워 위 건조기
   ledbar: std('#fff1cc', 0.5, 0, { emissive: new THREE.Color('#ffd28a'), emissiveIntensity: 3 }),
   shade: std('#f3ead8', 0.7, 0, { emissive: new THREE.Color('#ffdca8'), emissiveIntensity: 0.25 }),
 };
@@ -268,6 +270,7 @@ function setOption(g: string, v: string) {
     MATS.b2pt.map = MATS.b2pt.bumpMap = set.point; MATS.b2pt.needsUpdate = true;
     swapFloor(bathFloor, set.floor);
   }
+  if (g === 'washTower') MATS.washerTop.color.set(v === 'greenWhite' ? '#efeeea' : v === 'green' ? '#7d8b74' : '#e6dfd2');
   if (g === 'film') MATS.film.color.set(v === 'mikado' ? '#EAE0D6' : v === 'fog' ? '#E4DAD0' : '#F1E9D6');
   for (const [key, grp] of optGroups) if (key.startsWith(g + ':')) grp.visible = key === `${g}:${v}`;
 }
