@@ -12,13 +12,16 @@ canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-ind
 @media(max-width:700px){#status,header p{display:none}header{padding:7px 12px}.picks{padding-bottom:8px;margin-bottom:8px}.picks .row{margin-top:6px}}
 #togglePanel{position:fixed;right:33px;top:33px;z-index:5;font-size:12px;padding:5px 10px}.clean aside,.clean header,.clean footer{display:none}.clean #togglePanel{top:12px;right:12px;opacity:.7}
 @media(max-width:700px){#togglePanel{top:10px;right:10px}aside{height:40vh}#hint{font-size:10px;padding:6px}}
+#drawing{position:fixed;inset:0;z-index:20;background:#f4f1eb;display:none;overflow:hidden;touch-action:none}#drawing.on{display:block}#drawing img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;cursor:grab;max-width:none}#drawing .bar{position:absolute;top:12px;left:12px;z-index:2;display:flex;gap:6px;flex-wrap:wrap;background:#fffdf8e6;padding:6px;border-radius:10px;box-shadow:0 2px 10px #0002}#drawing .bar button[aria-pressed=true]{background:#71694e;color:#fff}
 </style></head>
 <body>
 <header><small class="k">DONGCHEON THE EAST · 33PY</small><h1>전체 세대 3D</h1><p>거실 04　/　화이트 벽 · 중문 패브릭 접합유리</p><p id="status">3D 모델을 불러오는 중…</p></header>
+<div id="drawing" role="dialog" aria-label="2D 도면"><div class="bar"><button data-drawing="lighting">조명회로도</button><button data-drawing="outlet">콘센트 배치도</button><button id="drawingFit">전체 보기</button><button id="drawingIn">＋</button><button id="drawingOut">－</button><button id="drawingClose">3D로 돌아가기 (Esc)</button></div><img id="drawingImg" alt=""></div>
 <button id="togglePanel" aria-controls="panel" aria-expanded="true">접기</button>
 <aside id="panel">
 <div class="picks"><strong>홈바 상부장</strong><div class="row"><button data-upper="1">간살 도어</button><button data-upper="2">우드 + 노브</button></div></div>
 <nav id="views"></nav>
+<div class="row"><button data-drawing="lighting">2D 조명회로도</button><button data-drawing="outlet">2D 콘센트 배치도</button></div>
 <div class="row"><button id="walk">걸어다니기</button><button id="doorsOpen">문 모두 열기</button><button id="doorsClose">닫기</button></div>
 <label>눈높이 <select id="eye"><option value="1.51">아내 162 cm</option><option value="1.70">남편 181 cm</option></select></label>
 <h2>선택 시안</h2>
@@ -35,7 +38,7 @@ canvas{display:block}.labels{position:absolute;inset:0;pointer-events:none;z-ind
 <label><input id="labels" type="checkbox"> 공간 이름·치수</label>
 <div class="row"><button id="shot">PNG 저장</button><button id="savePlan">평면 JSON</button><button id="saveScene">씬 JSON</button></div>
 <details><summary>반영 기준</summary><ul>
-<li>거실 04 · 흰 벽으로 확정(사비석·포비석 하부 단 없음). 현관 중문은 에버오크 간살 + 패브릭 접합유리 누드베이지 한 판 슬라이딩. 조리대 2인치 호른 8W 확산형은 인덕션과 싱크 위 각 2개. 광량은 비교용.</li>
+<li>거실 04 · 흰 벽으로 확정(사비석·포비석 하부 단 없음). 현관 중문은 에버오크 간살 + 패브릭 접합유리 누드베이지 한 판 슬라이딩. 매입등은 전부 호른 2인치 확산형 8W(조리대는 인덕션·싱크 위 각 2개). 광량은 비교용.</li>
 <li>평면: 12/21 디자인제안서 전열도(1:70)를 환산. 실측 스캔본의 4,792 · 4,605 · 3,660과 대조해 축척을 맞춤. "약" 표시는 환산값</li>
 <li>확정 반영: 주방 바닥 마루, 주방 입구는 기둥·패브릭 없이 개방, 파우더룸 요청 시안(스텐 상판·큰 거울·깊이 300 단), 층고 2,273</li>
 <li>선택 가능: 거실 도어 ALT 1~5, 홈바 간살 또는 우드 + 노브, 식탁 펜던트, 조리대 높이</li>

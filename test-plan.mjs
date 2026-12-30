@@ -66,6 +66,10 @@ assert(named('파우더룸 니치 매립 선반').every(s=>s.mat==='steel'));
 const cab = PLAN.parts.find(p=>p.name.startsWith('파우더룸 하부장'));
 assert(Math.abs(cab.p[2]-cab.s[2]/2 - mirror.p[2]+mirror.s[2]/2) < 1e-6, 'vanity and mirror start at the same wall');
 assert.equal(named('스타일러 (600 × 605 × 1,960, 샌드베이지)').length, 1);
+{ const d = PLAN.doors.find(d=>d.name==='안방 슬라이딩 도어'); 
+  const shift = (d.a[0] - d.b[0]) * 0.95, parkedMin = Math.min(d.a[0], d.b[0]) + shift;   // slide 문은 a 쪽으로 폭의 95% 이동
+  const nicheX = (76 - 855) / 114.8;   // 파우더룸 니치 동쪽 끝 (도면 px 76)
+  assert(parkedMin > nicheX, 'master sliding door does not park inside the powder niche'); }
 console.log('OK: powder room 2x2 drawers, wall shelves and hall styler');
 const ensuite = n => PLAN.parts.filter(p=>p.name.startsWith(n));
 assert.equal(ensuite('욕실 하부 타일 단').length, 2);
@@ -77,6 +81,7 @@ assert.equal(PLAN.rooms.find(r=>r.name==='안방 욕실').floor, 'vien');
 assert(!PLAN.rooms.filter(r=>r.name!=='안방 욕실').some(r=>r.floor==='vien'));
 assert.equal(PLAN.walls.find(w=>w.name==='다용도실 하부 벽').openings.filter(o=>o.kind==='niche').length, 2);
 assert(ensuite('세면 수전 출수구 (필로토')[0]);
+assert(PLAN.parts.some(p=>p.name.startsWith('욕실 세로 간접등 (거울 기둥 옆 틈)') && p.mat==='led'), 'vertical LED in the gap beside the mirror column');
 console.log('OK: master bathroom ledge, mirror column, fluted recesses, niches and Pilotto faucet');
 assert.deepEqual(options.ensuiteTile.choices.map(c=>c.v), ['vien','luceAsh','luceIvory']);
 console.log('OK: master bathroom tile selector with three Shinsung candidates');
@@ -95,4 +100,10 @@ assert(PLAN.parts.some(p=>p.name.startsWith('LG 워시타워 세탁기') && p.ma
 assert.deepEqual(options.washTower.choices.map(c=>c.v), ['greenBeige','greenWhite','green']);
 { const tv = PLAN.parts.find(p=>p.name.startsWith('TV 77인치')), base = PLAN.parts.filter(p=>p.name.endsWith('모듈 베이스'));
   const zs = base.flatMap(p=>[p.p[2]-p.s[2]/2, p.p[2]+p.s[2]/2]); assert(Math.abs((Math.min(...zs)+Math.max(...zs))/2 - tv.p[2]) < 0.01, 'sofa and TV share a centre line'); }
+{ const sws = PLAN.parts.filter(p=>p.name.includes(' 스위치 '));
+  const jung = sws.filter(p=>p.name.startsWith('융')).map(p=>p.name), appela = sws.filter(p=>p.name.startsWith('르그랑 아펠라')).map(p=>p.name);
+  assert(jung.length >= 3 && jung.every(n=>/거실|복도|홀/.test(n)), 'public-area switches are JUNG white');
+  assert(appela.length >= 6 && appela.every(n=>!/거실|복도|홀/.test(n.split('·').slice(-1)[0]) || /욕실/.test(n)), 'room, entrance and kitchen switches are Legrand Appela white');
+  for (const n of ['조리 공간 맞은편 창가 간접등','조리 공간 싱크대 쪽 창가 간접등','주방 통로 창가 간접등','거실 창가 간접등','입구방 창가 단내림 간접등']) assert(PLAN.parts.some(p=>p.name.startsWith(n)), n); }
+console.log('OK: lighting plan strips and switch brands by area');
 console.log('OK: straight sofa, no blue tables, Breville Oracle, Aarke and LG WashTower');

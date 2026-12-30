@@ -1,5 +1,7 @@
 import { finishes, floorSize, ensuiteTiles, bathTiles, entryTile, serviceTile } from './finishes';
 import { wishbone } from './ch24';
+import lightingCircuit from './drawings/lighting-circuit.jpg';
+import outletPlan from './drawings/outlet-plan.jpg';
 // three.js 렌더러: plan.ts의 데이터(방 · 벽 · 개구부 · 가구)를 그대로 3D로 만든다.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -573,9 +575,10 @@ scene.add(fill);
 const fixtureMat = new THREE.MeshStandardMaterial({ color: '#fffaf0', emissive: new THREE.Color('#ffe2b0'), emissiveIntensity: 1 });
 const ringMat = std('#f7f5ef', 0.4);
 for (const [x, z] of PLAN.lighting.fixtures) {
-  const ring = mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.006, 24), ringMat, '매입등 테두리', groups.ceiling);
+  // 매입등은 전부 호른 2인치 확산형 8W: 바깥 지름 약 68, 평평한 오팔 확산 렌즈 (외경은 2인치 매입등 일반 치수로 추정)
+  const ring = mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.006, 24), ringMat, '매입등 테두리 (호른 2인치)', groups.ceiling);
   ring.position.set(x, H - 0.003, z); ring.castShadow = false;
-  const lens = mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.008, 24), fixtureMat, '매입등', groups.ceiling);
+  const lens = mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.008, 24), fixtureMat, '매입등 (호른 2인치 확산형 8W)', groups.ceiling);
   lens.position.set(x, H - 0.004, z); lens.castShadow = false;
 }
 const lamps = PLAN.lighting.lamps.map(l => {
@@ -878,5 +881,53 @@ if (hashArgs.has('selftest')) {
   const mid: [number, number] = [(d.def.a[0] + d.def.b[0]) / 2, (d.def.a[1] + d.def.b[1]) / 2];
   const closed = blocked(...mid); d.t = 1; applyDoor(d); scene.updateMatrixWorld(true);
   document.title = `selftest free=${!blocked(PLAN.walkStart.x, PLAN.walkStart.z)} wall=${blocked(-2.5, 1)} doorClosed=${closed} doorOpen=${!blocked(...mid)} boxes=${wallBoxes.length}`;
+}
+// ── 2D 도면 보기 (디자인제안서 PDF 2쪽 조명회로도 · 3쪽 콘센트 배치도) ──────────
+{
+  const box = document.getElementById('drawing')!, img = document.getElementById('drawingImg') as HTMLImageElement;
+  const src: Record<string, [string, string]> = { lighting: [lightingCircuit, '조명회로도'], outlet: [outletPlan, '콘센트 배치도'] };
+  let k = 1, tx = 0, ty = 0;
+  const apply = () => { img.style.transform = `translate(${tx}px,${ty}px) scale(${k})`; };
+  const fit = () => {
+    const w = img.naturalWidth || 2694, h = img.naturalHeight || 1905;
+    k = Math.min(innerWidth / w, (innerHeight - 60) / h); tx = (innerWidth - w * k) / 2; ty = 60 + (innerHeight - 60 - h * k) / 2; apply();
+  };
+  const zoomAt = (f: number, cx: number, cy: number) => { const nk = THREE.MathUtils.clamp(k * f, 0.1, 6); tx = cx - (cx - tx) * nk / k; ty = cy - (cy - ty) * nk / k; k = nk; apply(); };
+  const open = (key: string) => {
+    const [url, label] = src[key];
+    img.alt = label; box.classList.add('on');
+    document.querySelectorAll<HTMLButtonElement>('#drawing [data-drawing]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.drawing === key)));
+    if (img.src !== url) { img.onload = fit; img.src = url; } else fit();
+    walk.keys.clear();
+  };
+  const close = () => box.classList.remove('on');
+  document.querySelectorAll<HTMLButtonElement>('[data-drawing]').forEach(b => b.addEventListener('click', () => open(b.dataset.drawing!)));
+  document.getElementById('drawingClose')!.onclick = close;
+  document.getElementById('drawingFit')!.onclick = fit;
+  document.getElementById('drawingIn')!.onclick = () => zoomAt(1.4, innerWidth / 2, innerHeight / 2);
+  document.getElementById('drawingOut')!.onclick = () => zoomAt(1 / 1.4, innerWidth / 2, innerHeight / 2);
+  box.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  const pts = new Map<number, { x: number; y: number }>();
+  let pinch = 0;
+  img.addEventListener('pointerdown', e => { img.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); img.style.cursor = 'grabbing'; });
+  img.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y);
+      p.x = e.clientX; p.y = e.clientY;
+      const [c, d] = [...pts.values()], d1 = Math.hypot(c.x - d.x, c.y - d.y);
+      if (pinch && d0) zoomAt(d1 / d0, (c.x + d.x) / 2, (c.y + d.y) / 2); pinch = 1; return;
+    }
+    tx += e.clientX - p.x; ty += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; apply();
+  });
+  const up = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = 0; img.style.cursor = ''; };
+  img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
+  addEventListener('keydown', e => {
+    if (!box.classList.contains('on')) return;
+    e.stopImmediatePropagation();
+    if (e.code === 'Escape') close();
+  }, true);
+  addEventListener('resize', () => { if (box.classList.contains('on')) fit(); });
+  if (hashArgs.get('drawing') && src[hashArgs.get('drawing')!]) open(hashArgs.get('drawing')!);
 }
 (window as unknown as { __ready: boolean }).__ready = true;
