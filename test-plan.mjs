@@ -85,11 +85,12 @@ assert(PLAN.parts.some(p=>p.name.startsWith('욕실 세로 간접등 (거울 기
 { const top = PLAN.parts.find(p=>p.name.startsWith('주방 스텐 상판')); assert(Math.abs(top.s[1]-0.003)<1e-9 && Math.abs(top.p[1]+top.s[1]/2-0.89)<1e-9, 'kitchen counter is 3T stainless, top at 0.89'); }
 { const f = n => PLAN.parts.find(p=>p.name.startsWith(n)), near = (a,b) => Math.abs(a-b) < 0.003;
   // ORIGINAL vs KOREA CUSTOM: 1510 = 고정~하단 930, 고정~위 갓 550 / 1575 = 600, 220
+  assert(PLAN.parts.some(p=>p.name==='펜던트 캐노피 (Ø160)' && Math.abs(p.r-0.08)<1e-9 && Math.abs(p.h-0.035)<1e-9), '1510 canopy Ø160 per spec drawing');
   for (const [v, body, toShade, r] of [['1510', 0.93, 0.55, 0.35], ['1575', 0.6, 0.22, 0.225]]) {
     const rod = f(`플라멩고 ${v} 봉`), up = f(`플라멩고 ${v} 위 갓`), sp = f(`플라멩고 ${v} 스폿`), top = rod.p[1] + rod.h/2, bottom = rod.p[1] - rod.h/2;
     assert(near(rod.h, body) && near(top - (up.p[1] + up.h/2), toShade) && near(up.r, r), `Flamingo ${v} body / shade position / diameter`);
     assert(near(sp.p[1] - sp.h/2, bottom), `Flamingo ${v} spot ends at the bottom`);
-    assert(top <= 2.273 - 0.025, `Flamingo ${v} below the canopy`);
+    { const c = f(`펜던트 캐노피 (Ø${v === '1510' ? 160 : 100})`); assert(c && top <= c.p[1] - c.h/2 + 1e-9, `Flamingo ${v} below its canopy`); }
   }
   { const b = f('플라멩고 1575 봉'), gap = (b.p[1]-b.h/2) - 0.74; assert(gap >= 0.7 && gap <= 0.8, '1575 bottom 700-800 above the table'); }
   const oven = f('빌트인 오븐'), wall = PLAN.walls.find(w=>w.name.startsWith('조리 공간·통로 사이 벽'));

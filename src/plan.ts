@@ -366,14 +366,14 @@ export const PLAN: Plan = {
     //  · 갓 두 장(꼭지 → 위 갓 테두리 25 → 아래 갓 꼭지 30 → 아래 갓 테두리 52)과 스폿(H 118)은 같은 그림 비율
     //  · 갓 지름: 1510 Ø700(규격도), 1575 Ø450(Flamingo Mini 판매처 규격 Ø45 × H93). 캐노피: 1510 Ø160, 1575 Ø100
     //  · 설치 안내(식탁 위 700-800)는 1575만 맞출 수 있음: 1575 하단 1,500 → 식탁 위 760.
-    //    1510은 층고 2,273에서 캐노피에 바짝 붙여도 하단 1,318 → 식탁 위 578
+    //    1510은 층고 2,273에서 캐노피(Ø160 × 두께 약 35, 규격도 비율)에 바짝 붙여도 하단 1,303 → 식탁 위 563
     ...([
-      { v: '1510', r: 0.35, canopy: 0.08, body: 0.93, bottom: H - 0.025 - 0.005 - 0.93, shades: [[0.55, 0.025], [0.58, 0.022]], spot: [0.812, 0.93] },
-      { v: '1575', r: 0.225, canopy: 0.05, body: 0.6, bottom: 1.5, shades: [[0.22, 0.025], [0.25, 0.022]], spot: [0.482, 0.6] },
-    ] as const).flatMap(({ v, r, canopy, body, bottom, shades, spot }) => {
-      const opt = { g: 'pendant', v }, top = bottom + body, at = (d: number) => top - d, x = 924, z = 479, ceil = H - 0.025;
+      { v: '1510', r: 0.35, canopy: 0.08, canopyH: 0.035, body: 0.93, bottom: H - 0.035 - 0.005 - 0.93, shades: [[0.55, 0.025], [0.58, 0.022]], spot: [0.812, 0.93] },
+      { v: '1575', r: 0.225, canopy: 0.05, canopyH: 0.025, body: 0.6, bottom: 1.5, shades: [[0.22, 0.025], [0.25, 0.022]], spot: [0.482, 0.6] },
+    ] as const).flatMap(({ v, r, canopy, canopyH, body, bottom, shades, spot }) => {
+      const opt = { g: 'pendant', v }, top = bottom + body, at = (d: number) => top - d, x = 924, z = 479, ceil = H - canopyH;
       return [
-        cy(`펜던트 캐노피 (Ø${canopy * 2000})`, x, z, H - 0.0125, canopy, 0.025, 'black', { opt }),
+        cy(`펜던트 캐노피 (Ø${canopy * 2000})`, x, z, H - canopyH / 2, canopy, canopyH, 'black', { opt }),
         ...[-1, 1].map(k => cy(`플라멩고 ${v} 매달기 와이어`, x + k * 0.035 * S, z, (ceil + at(shades[0][0])) / 2, 0.0008, ceil - at(shades[0][0]), 'frame', { opt })),
         ...(ceil - top > 0.01 ? [cy(`플라멩고 ${v} 전원선`, x + 0.012 * S, z, (ceil + top) / 2, 0.002, ceil - top, 'black', { opt })] : []),
         cy(`플라멩고 ${v} 고정 클립`, x, z, at(0.008), 0.009, 0.016, 'black', { opt }),
@@ -751,7 +751,7 @@ export const PLAN: Plan = {
       { v: 'storm', label: 'VIEN STORM' }, { v: 'steel', label: 'VIEN STEEL' },
     ] },
     { id: 'pendant', label: '식탁 펜던트 (비비아 플라멩고)', initial: '1510', choices: [
-      { v: '1510', label: '1510 오리지널 · Ø700 × 930 (하단 1,318)' }, { v: '1575', label: '1575 코리아 커스텀 · Ø450 × 600 (하단 1,500)' }, { v: 'none', label: '없음' },
+      { v: '1510', label: '1510 오리지널 · Ø700 × 930 (하단 1,303)' }, { v: '1575', label: '1575 코리아 커스텀 · Ø450 × 600 (하단 1,500)' }, { v: 'none', label: '없음' },
     ] },
   ],
   views: {
