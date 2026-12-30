@@ -97,7 +97,7 @@ assert(!PLAN.parts.some(p=>p.name.includes('카우치')), 'sofa is one straight 
 assert.equal(PLAN.parts.filter(p=>p.name.endsWith('모듈 베이스')).length, 4);
 assert(PLAN.parts.some(p=>p.name.startsWith('커피 머신 브레빌 오라클 터치')) && PLAN.parts.some(p=>p.name.startsWith('아르케 카보네이터 3')));
 assert(PLAN.parts.some(p=>p.name.startsWith('LG 워시타워 세탁기') && p.mat==='washer') && PLAN.parts.some(p=>p.name.startsWith('LG 워시타워 건조기') && p.mat==='washerTop'));
-assert.deepEqual(options.washTower.choices.map(c=>c.v), ['greenBeige','greenWhite','green']);
+assert(!options.washTower, 'WashTower colour is fixed: nature green washer, nature beige dryer');
 { const tv = PLAN.parts.find(p=>p.name.startsWith('TV 77인치')), base = PLAN.parts.filter(p=>p.name.endsWith('모듈 베이스'));
   const zs = base.flatMap(p=>[p.p[2]-p.s[2]/2, p.p[2]+p.s[2]/2]); assert(Math.abs((Math.min(...zs)+Math.max(...zs))/2 - tv.p[2]) < 0.01, 'sofa and TV share a centre line'); }
 { const sws = PLAN.parts.filter(p=>p.name.includes(' 스위치 '));

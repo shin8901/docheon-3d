@@ -37,6 +37,7 @@ const server = createServer((req,res) => {
   }
   const path = req.url.split('?')[0];
   if (path === '/version') { res.end(String(version)); return; }
+  if (path === '/guide.html') { res.setHeader('Content-Type','text/html; charset=utf-8'); res.end(readFileSync('guide.html')); return; }
   if (path !== '/' && path !== '/index.html') { res.writeHead(404).end(); return; }
   res.setHeader('Content-Type','text/html; charset=utf-8');
   const reload = `<script>setInterval(async()=>{try{const r=await fetch('/version'); if(r.ok && await r.text()!=='${version}') location.reload()}catch{}},1200)</script>`;
