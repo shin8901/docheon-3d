@@ -83,6 +83,15 @@ assert.equal(PLAN.walls.find(w=>w.name==='다용도실 하부 벽').openings.fil
 assert(ensuite('세면 수전 출수구 (필로토')[0]);
 assert(PLAN.parts.some(p=>p.name.startsWith('욕실 세로 간접등 (거울 기둥 옆 틈)') && p.mat==='led'), 'vertical LED in the gap beside the mirror column');
 { const top = PLAN.parts.find(p=>p.name.startsWith('주방 스텐 상판')); assert(Math.abs(top.s[1]-0.003)<1e-9 && Math.abs(top.p[1]+top.s[1]/2-0.89)<1e-9, 'kitchen counter is 3T stainless, top at 0.89'); }
+{ const f = n => PLAN.parts.find(p=>p.name.startsWith(n)); const rod = f('플라멩고 1510 봉'), up = f('플라멩고 1510 위 갓'), lo = f('플라멩고 1510 아래 갓'), sp = f('플라멩고 스폿 (H');
+  const top = rod.p[1] + rod.h/2, near = (a,b) => Math.abs(a-b) < 0.003;
+  assert(near(rod.h, 0.8) && near(up.r, 0.35) && near(lo.r, 0.35), 'Flamingo 1510: body 800, shades Ø700');
+  assert(near(top - (up.p[1] - up.h/2), 0.365) && near(top - (lo.p[1] - lo.h/2), 0.423), 'shade rims per spec drawing');
+  assert(near((lo.p[1] - lo.h/2) - (sp.p[1] + sp.h/2), 0.2), 'lower shade rim to spot top 200');
+  { const ceil = PLAN.parts.find(p=>p.name.startsWith('펜던트 캐노피')); assert((ceil.p[1]+ceil.h/2) - (rod.p[1] - rod.h/2) <= 2.0, 'ceiling to bottom max 2,000'); }
+  const oven = f('빌트인 오븐'), wall = PLAN.walls.find(w=>w.name.startsWith('조리 공간·통로 사이 벽'));
+  assert(oven.p[0] - oven.s[0]/2 >= wall.from[0] + wall.t/2 - 1e-6, 'oven sits outside the cooking-space wall, not cut by it');
+  assert(!PLAN.parts.some(p=>p.name==='좁은 패널' || p.name.startsWith('키큰장 끝장')), 'one oven tall cabinet'); }
 console.log('OK: master bathroom ledge, mirror column, fluted recesses, niches and Pilotto faucet');
 assert.deepEqual(options.ensuiteTile.choices.map(c=>c.v), ['vien','luceAsh','luceIvory']);
 console.log('OK: master bathroom tile selector with three Shinsung candidates');
