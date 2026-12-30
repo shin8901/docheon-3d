@@ -1,12 +1,35 @@
-# 3D interior viewer
+# 동천 디이스트 33평 · 3D
 
-three.js + TypeScript. `index.html` is the built single-file viewer.
+폴더 안의 `index.html`을 Chrome 또는 Safari에서 열면 된다. 인터넷 연결이나 패키지 설치 없이 로컬에서 실행된다. 화면이 느리면 고품질 음영과 파우더룸 거울 반사를 끈다.
 
-- `src/plan.ts`: floor plan data (rooms, walls, openings, doors, furniture, options)
-- `src/3d.ts`: renderer, walk mode, door interaction
+- 소파 시점에서 흰 TV 벽과 사비석 질감의 하부 단을 확인한다.
+- 홈바 상부장 버튼으로 간살과 우드 도어 + 원목 노브를 전환한다. 상부장 정면은 펜던트 앞에서, 홈바는 식탁 너머에서 바라본다.
+- 주방과 붙박이장 필름은 함께 변경된다. 미카도 화이트는 포그 그레이보다 조금 밝게 표현한 비교색이다. 실측한 색이나 밝기가 아니다.
+- 조리대는 인덕션과 싱크대 각각 2인치 호른 8W 확산형 2개다. 렌더링은 조도 계산용이 아니다.
+- 벽체, 수납, 가구 치수는 도면과 시안에 기반한 추정이 포함돼 있다. 시공 전 실측이 필요하다.
 
+## Mac에서 이어서 작업하기
+
+압축을 해제한 폴더 자체가 Git 저장소다. 기존에 쓰던 다른 복제본이 있다면 두 폴더를 덮어쓰지 않는다. Finder에서 이 폴더를 열고 터미널을 시작한다. `git status -sb`와 `git remote -v`로 현재 브랜치와 저장소를 확인한다.
+
+Node.js 22 이상과 npm을 준비한 뒤 처음 한 번 설치한다.
+
+```sh
+npm ci
+npm run dev
 ```
-npm install
+
+`src/plan.ts`는 가구, 재질 지정, 평면과 카메라 위치를 담는다. `src/3d.ts`는 렌더링과 조작을, `template.html`은 화면 구성을 담당한다. 파일을 저장하면 dev 명령이 index.html을 갱신한다. 브라우저에서 새로고침한다. 종료는 Ctrl+C다. 생성된 index.html을 직접 편집하면 다음 빌드에서 덮어쓴다.
+
+## 검토 후 한 번에 올리기
+
+현재 작업은 로컬 브랜치 `feature/dongcheon-interior`에만 있다. 아래 확인과 빌드는 네트워크에 게시하지 않는다.
+
+```sh
 npm run typecheck
-npm run build   # writes index.html
+npm test
+npm run build
+git status -sb
 ```
+
+추가 수정이 있다면 변경한 소스와 빌드한 index.html을 함께 커밋한다. 모든 수정이 끝난 뒤에만 `git push -u origin feature/dongcheon-interior`를 실행한다. 이 명령은 작업 브랜치를 올린다. main 반영은 별도로 검토한다.

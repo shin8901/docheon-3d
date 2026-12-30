@@ -150,7 +150,7 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
   led: std('#fff1cc', 0.5, 0, { emissive: new THREE.Color('#ffd28a'), emissiveIntensity: 3 }),
   leaf: std('#4f6b45', 0.85),
   pot: std('#b9a48c', 0.9, 0, { bumpMap: T.wallBump, bumpScale: 0.4 }),
-  screen: std('#0b0d10', 0.12, 0.3),
+  screen: std('#0b0d10', 0.42, 0.05),
   book: std('#8a6f5a', 0.9),
   fog: std('#E4DAD0', 0.6),
   film: std('#F1E9D6', 0.55),
@@ -178,7 +178,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.8;
 document.body.appendChild(renderer.domElement);
@@ -216,8 +216,8 @@ function optGroup(g: string, v: string) {
 }
 function setOption(g: string, v: string) {
   if (g === 'pendant') pendantOn = v !== 'none';
-  // 수납장 필름: 제조사 샘플 색(sRGB 중앙값). 무늬 없는 단색
-  if (g === 'film') MATS.film.color.set(v === 'fog' ? '#E4DAD0' : '#F1E9D6');
+  // 수납장 필름: 미카도는 실물 관찰을 토대로 포그 그레이보다 살짝 밝게 잡은 비교색
+  if (g === 'film') MATS.film.color.set(v === 'mikado' ? '#EAE0D6' : v === 'fog' ? '#E4DAD0' : '#F1E9D6');
   for (const [key, grp] of optGroups) if (key.startsWith(g + ':')) grp.visible = key === `${g}:${v}`;
 }
 Object.values(groups).forEach(g => scene.add(g));
@@ -296,7 +296,6 @@ function slabGeometry(w: number, h: number, d: number, r: number) {
   g.rotateX(Math.PI / 2); g.translate(0, h / 2 - 0.006, 0);
   return g;
 }
-let artwall: THREE.Mesh | undefined;
 const reflectors: Reflector[] = [];
 /** 임의 다각형 윤곽의 상판. 각 꼭짓점을 r만큼 둥글린다 */
 function outlineGeometry(pts: [number, number][], h: number, r: number) {
@@ -335,7 +334,6 @@ for (const p of PLAN.parts) {
   m.position.set(...p.p);
   if (p.kind !== 'sph' && p.rot) m.rotation.set(...p.rot);
   if (p.kind === 'sph' && p.scale) m.scale.set(...p.scale);
-  if (p.kind === 'box' && p.tag === 'artwall') artwall = m;
   if (p.kind === 'box' && p.tag === 'reflect') {
     // 실제 반사 거울: 얇은 쪽이 x인 판의 +x 면 바로 앞에 반사면을 둔다
     const r = new Reflector(new THREE.PlaneGeometry(p.s[2], p.s[1]), { textureWidth: 1024, textureHeight: 1024, color: 0xdfe4e4 });
@@ -452,7 +450,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff3dc', 2.4);
 sun.position.set(-1, 12, 9);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 50 });
 sun.shadow.bias = -0.0003;
 sun.shadow.normalBias = 0.02;
@@ -500,8 +498,34 @@ function setTime(mode: string) {
 groups.ceiling.visible = false;
 
 // ── UI ───────────────────────────────────────────────────────
+// Reserve space for the panel without skewing the lens or moving any walls.
+function frameView() {
+  const compact = innerWidth <= 700;
+  if (document.body.classList.contains('walking')) { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); return; }
+  const panel = !document.body.classList.contains('clean');
+  const side = panel && !compact ? 290 : 0;
+  const lift = panel && compact ? Math.round(innerHeight * 0.31) : 0;
+  camera.aspect = innerWidth / innerHeight;
+  camera.clearViewOffset();
+  const focus = document.querySelector<HTMLElement>('[data-view].on')?.dataset.view;
+  const closeup = focus === 'sofa' || focus === 'cabinet';
+  camera.fov = closeup ? THREE.MathUtils.clamp(2 * Math.atan(0.56 * innerHeight / (innerWidth-side)) * 180 / Math.PI, 44, 107) : 43;
+  if (side || lift) camera.setViewOffset(innerWidth + side, innerHeight, side, lift / 2, innerWidth, innerHeight);
+  camera.updateProjectionMatrix();
+}
+const togglePanel = document.getElementById('togglePanel')!;
+togglePanel.onclick = () => {
+  const clean = document.body.classList.toggle('clean');
+  togglePanel.textContent = clean ? '설정 열기' : '접기';
+  togglePanel.setAttribute('aria-expanded', String(!clean));
+  frameView();
+};
 function view(key: string) {
   const v = PLAN.views[key];
+  document.querySelectorAll<HTMLElement>('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === key));
+  frameView();
+  const ceiling = document.querySelector<HTMLInputElement>('#ceiling')!;
+  ceiling.checked = groups.ceiling.visible = !['all','top'].includes(key);
   camera.position.set(...v.cam);
   controls.target.set(...v.target);
   controls.update();
@@ -509,12 +533,13 @@ function view(key: string) {
 const nav = document.getElementById('views')!;
 for (const [key, v] of Object.entries(PLAN.views)) {
   const b = document.createElement('button');
+  b.dataset.view = key;
   b.textContent = v.label;
-  b.onclick = () => view(key);
+  b.onclick = () => { if (walk.on) setWalk(false); view(key); };
   nav.appendChild(b);
 }
 const startView = location.hash.slice(1).split('&')[0];
-view(startView in PLAN.views ? startView : 'all');
+view(Object.hasOwnProperty.call(PLAN.views, startView) ? startView : 'sofa');
 
 const bind = (id: string, fn: (el: HTMLInputElement & HTMLSelectElement) => void) => {
   const el = document.getElementById(id) as HTMLInputElement & HTMLSelectElement;
@@ -526,7 +551,6 @@ bind('ceiling', e => (groups.ceiling.visible = e.checked));
 bind('led', e => (layers.led.visible = e.checked));
 bind('labels', e => (groups.labels.visible = e.checked));
 bind('people', e => { people.visible = e.checked; people.traverse(o => { if (o instanceof CSS2DObject) o.visible = e.checked; }); });
-bind('finish', e => { if (artwall) artwall.material = e.value === 'stone' ? MATS.stone : MATS.wall; });
 bind('height', e => (layers.counter.position.y = +e.value - 0.9));
 // 선택 옵션 (plan.ts의 options에서 자동 생성). URL 예: index.html#kitchen&upper=2&livingDoor=5
 const hashArgs = new Map(location.hash.slice(1).split('&').map(kv => kv.split('=') as [string, string]));
@@ -537,10 +561,26 @@ for (const def of PLAN.options) {
   const sel = document.createElement('select');
   for (const c of def.choices) sel.add(new Option(c.label, c.v));
   sel.value = def.choices.some(c => c.v === hashArgs.get(def.id)) ? hashArgs.get(def.id)! : def.initial;
-  sel.onchange = () => setOption(def.id, sel.value);
+  sel.id = def.id;
+  sel.onchange = () => {
+    setOption(def.id, sel.value);
+    if (def.id === 'pendant') setTime((document.getElementById('time') as HTMLSelectElement).value);
+  };
   setOption(def.id, sel.value);
   label.appendChild(sel);
-  optBox.appendChild(label);
+  if (def.id === 'upper') {
+    sel.hidden = true;
+    optBox.prepend(sel);
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-upper]');
+    const sync = () => buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.upper === sel.value)));
+    buttons.forEach(b => b.onclick = () => {
+      sel.value = b.dataset.upper!;
+      sel.dispatchEvent(new Event('change'));
+      if (!document.body.classList.contains('walking') && !document.querySelector('[data-view="cabinet"].on,[data-view="bar"].on,[data-view="kitchen"].on')) view('cabinet');
+    });
+    sel.addEventListener('change', sync);
+    sync();
+  } else optBox.appendChild(label);
 }
 
 const download = (data: unknown, filename: string) => {
@@ -592,6 +632,7 @@ const hint = document.getElementById('hint')!;
 const ceilEl = document.getElementById('ceiling') as HTMLInputElement;
 function setWalk(on: boolean, at = PLAN.walkStart) {
   walk.on = on;
+  if (on) { camera.clearViewOffset(); camera.aspect = innerWidth / innerHeight; camera.fov = 56; camera.updateProjectionMatrix(); }
   controls.enabled = !on;
   walkBtn.textContent = on ? '걸어다니기 끝내기' : '걸어다니기';
   walkBtn.classList.toggle('on', on);
@@ -676,8 +717,7 @@ function stepWalk(dt: number) {
 }
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  frameView();
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
   labelRenderer.setSize(innerWidth, innerHeight);
@@ -698,8 +738,9 @@ bind('mirror', e => { for (const r of reflectors) r.visible = e.checked; });
 bind('time', e => setTime(e.value));
 if (hashArgs.get('time')) { (document.getElementById('time') as HTMLSelectElement).value = hashArgs.get('time')!; setTime(hashArgs.get('time')!); }
 if (hashArgs.get('hq') === '0') { hq = false; (document.getElementById('hq') as HTMLInputElement).checked = false; }
-const clock = new THREE.Clock();
+const clock = new THREE.Timer();
 renderer.setAnimationLoop(() => {
+  clock.update();
   const dt = Math.min(clock.getDelta(), 0.1);
   for (const st of doorStates) if (st.t !== st.target) { st.t = st.target > st.t ? Math.min(1, st.t + dt * 1.8) : Math.max(0, st.t - dt * 1.8); applyDoor(st); }
   if (walk.on) stepWalk(dt); else controls.update();
