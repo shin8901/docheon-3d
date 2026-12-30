@@ -58,14 +58,17 @@ const room = PLAN.rooms.find(r=>r.name==='파우더룸');
 const leftWall = PLAN.walls.find(w=>w.name==='안방·파우더룸 사이 벽');
 assert(leftWall.openings.some(o=>o.kind==='niche'), 'left wall has a recessed niche');
 // 거울은 정면 벽 전체, 선반은 왼쪽 벽 면 안쪽(벽 속)에만 있음
-assert(Math.abs(mirror.s[2] - (790-573)/114.8) < 1e-6, 'mirror spans the whole front wall');
-const wallFace = leftWall.from[1] - leftWall.t/2;
+assert(Math.abs(mirror.s[2] - 1.7) < 1e-6, 'mirror spans the 1,700 between the linings');
+const wallFace = (573 + 0.08*114.8 + 1.7*114.8 - 825)/114.8;   // 안방 쪽 덧벽 면
 assert(named('파우더룸 니치 매립 선반').every(s=>s.p[2]-s.s[2]/2 >= wallFace-1e-6), 'shelves sit inside the wall');
 assert(!PLAN.parts.some(p=>p.name.includes('거울 가벽')));
 assert(!PLAN.parts.some(p=>/파우더룸 (선반 칸막이|왼쪽 기둥|니치 세로판)/.test(p.name)));
 assert(named('파우더룸 니치 매립 선반').every(s=>s.mat==='steel'));
 const cab = PLAN.parts.find(p=>p.name.startsWith('파우더룸 하부장'));
 assert(Math.abs(cab.p[2]-cab.s[2]/2 - mirror.p[2]+mirror.s[2]/2) < 1e-6, 'vanity and mirror start at the same wall');
+assert(Math.abs(cab.s[2] - 1.7) < 1e-6, 'vanity is 1,700 (designer), filling the linings');
+{ const lin = PLAN.parts.filter(p=>p.name.startsWith('파우더룸 덧벽')).map(p=>p.s[2]); assert(lin.some(v=>Math.abs(v-0.08)<1e-6) && lin.some(v=>Math.abs(v-(0.19-0.08))<1e-3), 'linings 80 + 110 make 1,890 → 1,700'); }
+{ const l = PLAN.parts.find(p=>p.name.startsWith('복도 덧벽')), c = named('복도 붙박이장 긴 문')[0]; assert(Math.abs((c.p[2]-c.s[2]/2) - (l.p[2]+l.s[2]/2) - 0.95) < 0.003, 'hall passage 950 in front of the closet'); }
 assert.equal(named('스타일러 (600 × 605 × 1,960, 샌드베이지)').length, 1);
 { const d = PLAN.doors.find(d=>d.name==='안방 슬라이딩 도어'); 
   const shift = (d.a[0] - d.b[0]) * 0.95, parkedMin = Math.min(d.a[0], d.b[0]) + shift;   // slide 문은 a 쪽으로 폭의 95% 이동
