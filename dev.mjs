@@ -27,7 +27,7 @@ function schedule() {
   clearTimeout(timer);
   timer = setTimeout(buildPage, 200);
 }
-watch('src', schedule);
+watch('src', { recursive: true }, schedule);
 watch('.', (_,name) => { if (name === 'template.html') schedule(); });
 
 const server = createServer((req,res) => {

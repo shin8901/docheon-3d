@@ -5,9 +5,9 @@
 // 평면을 고칠 때는 이 파일만 수정하면 된다. 3d.ts는 이 데이터를 그대로 그린다.
 
 export type MatKey =
-  | 'wall' | 'wood' | 'oak' | 'white' | 'metal' | 'black' | 'cloth' | 'rug' | 'frame'
+  | 'wall' | 'wood' | 'oak' | 'everoak' | 'white' | 'metal' | 'black' | 'cloth' | 'rug' | 'frame'
   | 'tile' | 'stone' | 'glass' | 'fabric' | 'mirror' | 'rattan' | 'weave' | 'frost' | 'led'
-  | 'leaf' | 'pot' | 'linen' | 'screen' | 'book' | 'ash' | 'teak' | 'blue' | 'ledbar' | 'shade' | 'fog' | 'sand' | 'film';
+  | 'leaf' | 'pot' | 'linen' | 'screen' | 'book' | 'ash' | 'teak' | 'blue' | 'ledbar' | 'shade' | 'fog' | 'sand' | 'film' | 'steel';
 
 export type Layer = 'base' | 'counter' | 'led';
 
@@ -22,7 +22,7 @@ export interface Room {
 }
 
 export interface Opening {
-  kind: 'window' | 'door';
+  kind: 'window' | 'door' | 'niche';
   /** wall 시작점(from)에서 개구부 중심까지 거리 */
   at: number;
   width: number;
@@ -57,6 +57,7 @@ export interface Door {
   height: number;
   type: 'swing' | 'slide' | 'fixed';
   swingTo?: [number, number];
+  swingSideMat?: MatKey;
   style: 'slab' | 'gansal';
   handle?: 'lever' | 'bar' | 'recess' | 'none';
   /** 간살 패턴: v = 세로 살, h = 가로 살 */
@@ -86,6 +87,7 @@ export interface Plan {
   ceilingHeight: number;
   rooms: Room[];
   walls: Wall[];
+  chairs: { x: number; z: number; face: number }[];
   parts: Part[];
   options: OptionDef[];
   views: Record<string, { cam: [number, number, number]; target: [number, number, number]; label: string }>;
@@ -117,7 +119,7 @@ const P2 = (x: number, y: number): [number, number] => [X(x), Z(y)];
 const room = (name: string, x0: number, y0: number, x1: number, y1: number, floor: Room['floor'], label = true, dim?: string): Room =>
   ({ name, x: [X(x0), X(x1)], z: [Z(y0), Z(y1)], floor, label, dim });
 
-interface OpPx { kind: 'window' | 'door'; a: number; b: number; sill?: number; height?: number; mullions?: number }
+interface OpPx { kind: 'window' | 'door' | 'niche'; a: number; b: number; sill?: number; height?: number; mullions?: number }
 /** 벽 사각형(px). 긴 변이 벽 방향, 짧은 변이 두께. ops의 a~b는 긴 변 방향 px 범위 */
 function wr(name: string, x0: number, y0: number, x1: number, y1: number, ops: OpPx[] = [], axis?: 'x' | 'z'): Wall {
   const horiz = axis ? axis === 'x' : (x1 - x0) >= (y1 - y0);
@@ -134,27 +136,6 @@ const FULL = { sill: 0.09, height: 2.1 };   // 바닥~천장 가까이 오는 �
 const GAP = { sill: 0, height: H };         // 문 없이 트인 개구부
 
 // ── 가구 묶음 ────────────────────────────────────────────────
-function chair(cx: number, cy_: number, face: 1 | -1): Part[] {
-  // 식탁 의자: Y체어 형태(검정 프레임 + 엮은 좌판), 가구 리스트 외곽 500 × 590 × 920 안. 좌판 높이는 Y체어 기준 450. face = 테이블 쪽 x 방향
-  const hw = 26, hd = 26, back = cx - face * hw, m = 1 / 114.8;
-  const out: Part[] = [
-    bx('식탁 의자 좌판 (페이퍼코드)', cx - hw + 2, cy_ - hd + 2, cx + hw, cy_ + hd - 2, 0.42, 0.035, 'weave', { round: 0.015 }),
-    // 둥글게 감싸는 상단 등받이: 가운데 + 양쪽 꺾인 팔
-    bx('Y체어 등받이 (가운데)', back - 5 * face - 1.6, cy_ - 13, back - 5 * face + 1.6, cy_ + 13, 0.725, 0.035, 'black', { round: 0.012 }),
-    ...[-1, 1].map(sy => ({ kind: 'box', name: 'Y체어 팔', mat: 'black', round: 0.012,
-      p: [X(back + face * 8), 0.71, Z(cy_ + sy * 22)], s: [36 * m, 0.03, 0.028], rot: [0, sy * face * 0.42, 0.06 * face] } as Part)),
-    // Y자 등판
-    ...[-1, 1].map(sy => ({ kind: 'box', name: 'Y체어 Y자 등판', mat: 'black',
-      p: [X(back - 4 * face), 0.58, Z(cy_ + sy * 3)], s: [0.012, 0.3, 0.03], rot: [sy * 0.28, 0, 0] } as Part)),
-  ];
-  for (const sy of [-1, 1]) {
-    out.push(cy('식탁 의자 뒷다리', back + face * 1, cy_ + sy * (hd - 3), 0.36, 0.015, 0.72, 'black', { rot: [0, 0, -0.07 * face] }));
-    out.push(cy('식탁 의자 앞다리', cx + face * (hw - 3), cy_ + sy * (hd - 4), 0.35, 0.015, 0.7, 'black'));
-    out.push(bx('식탁 의자 가로대', cx - hw + 3, cy_ + sy * (hd - 4) - 0.8, cx + hw - 3, cy_ + sy * (hd - 4) + 0.8, 0.2, 0.015, 'black'));
-  }
-  return out;
-}
-
 function officeChair(cx: number, cy_: number, face: 1 | -1 = -1): Part[] {
   // 검은 메쉬 사무용 의자: 5발 받침 · 좌판 · 등받이 · 팔걸이. face = 책상 쪽 x 방향
   const back = cx - face * 25;
@@ -198,18 +179,18 @@ function upperCabinet(v: '1' | '2'): Part[] {
   const opt = { g: 'upper', v };
   const x0 = 839, x1 = 1011, y0 = 230, y1 = 268, bottom = 1.45, h = 0.38;
   const mid = (x0 + x1) / 2;
-  const body: MatKey = 'oak';
+  const body: MatKey = 'everoak';
   const out: Part[] = [bx(`상부장 ${v} 몸통`, x0, y0, x1, y1 - 2, bottom, h, body, { opt })];
   out.push(bx('도어 중앙 이음', mid - 0.32, y1 - 2, mid + 0.32, y1, bottom + 0.02, h - 0.04, 'teak', { opt }));
   const door = (a: number, b: number, mat: MatKey, name: string) => out.push(bx(name, a, y1 - 2, b, y1, bottom + 0.02, h - 0.04, mat, { opt }));
   if (v === '1') {            // 간살 도어 2짝
-    door(x0 + 2, mid - 1, 'wood', '간살 도어 바탕'); door(mid + 1, x1 - 2, 'wood', '간살 도어 바탕');
-    for (let x = x0 + 5; x < x1 - 3; x += 7) if (Math.abs(x - mid) > 3) out.push(bx('간살', x, y1, x + 3, y1 + 1.5, bottom + 0.03, h - 0.06, 'oak', { opt }));
+    door(x0 + 2, mid - 1, 'everoak', '간살 도어 바탕'); door(mid + 1, x1 - 2, 'everoak', '간살 도어 바탕');
+    for (let x = x0 + 5; x < x1 - 3; x += 7) if (Math.abs(x - mid) > 3) out.push(bx('간살', x, y1, x + 3, y1 + 1.5, bottom + 0.03, h - 0.06, 'everoak', { opt }));
   } else if (v === '2') {     // 우드 플랩 2짝 + 노브
-    door(x0 + 1, mid - 0.7, 'oak', '우드 도어'); door(mid + 0.7, x1 - 1, 'oak', '우드 도어');
+    door(x0 + 1, mid - 0.7, 'everoak', '우드 도어'); door(mid + 0.7, x1 - 1, 'everoak', '우드 도어');
     for (const x of [mid - 7, mid + 7]) {
       const axis: [number, number, number] = [Math.PI / 2, 0, 0];
-      out.push(cy('노브 목', x, y1 + 1, bottom + 0.065, 0.009, 0.018, 'oak', { opt, rot: axis }),
+      out.push(cy('노브 목', x, y1 + 1, bottom + 0.065, 0.009, 0.018, 'everoak', { opt, rot: axis }),
         cy('원목 노브', x, y1 + 2.8, bottom + 0.065, 0.021, 0.015, 'teak', { opt, rot: axis }));
     }
   }
@@ -282,7 +263,11 @@ export const PLAN: Plan = {
     wr('안방 욕실 우측 벽', 212, 243, 223, 567),
     wr('안방 욕실 문벽', 45, 558, 212, 573, [{ kind: 'door', a: 128, b: 208 }]),
     wr('서재 2 문벽', 212, 567, 555, 583, [{ kind: 'door', a: 455, b: 548 }]),
-    wr('안방·파우더룸 사이 벽', 45, 790, 546, 805, [{ kind: 'door', a: 132, b: 218 }]),
+    wr('안방·파우더룸 사이 벽', 45, 790, 546, 805, [
+      // 파우더룸 왼쪽 벽 매립 니치 (상판 위~천장 아래, 뒷벽 모서리부터 폭 약 260). 안쪽 뒷판은 parts에서 막음
+      { kind: 'niche', a: 46, b: 76, sill: .834, height: H - .834 - .05 },
+      { kind: 'door', a: 132, b: 218 },
+    ]),
     wr('안방 창벽', 45, 1126, 546, 1143, [{ kind: 'window', a: 146, b: 492, sill: 0.9, height: 1.2, mullions: 3 }]),
     wr('TV 벽', 546, 715, 590, 1410, [{ kind: 'door', a: 1190, b: 1290, ...GAP }]),
     // 현관·욕실·입구방
@@ -291,6 +276,7 @@ export const PLAN: Plan = {
     wr('입구방 문벽', 1139, 726, 1507, 744, [{ kind: 'door', a: 1174, b: 1268 }]),
     wr('거실·입구방 사이 벽', 1139, 744, 1163, 1410),
   ],
+  chairs: [{ x: X(825), z: Z(479), face: 1 }, { x: X(1023), z: Z(479), face: -1 }],
   parts: [
     // ── 거실 ──
     bx('TV 벽 마감 (벽면과 같은 평면, 단차 없음)', 590, 715, 590.25, 1190, 0, H, 'white'),
@@ -339,7 +325,7 @@ export const PLAN: Plan = {
     bx('식탁 타공 받침', 945, 425, 948, 478, 0, 0.69, 'ash', { holes: [[0, 0.14, 0.085], [0, -0.14, 0.085]] }),
     bx('식탁 받침 바닥판', 903, 425, 945, 478, 0, 0.03, 'ash'),
     bx('식탁 유리 선반 (12T)', 903, 423, 945, 480, 0.34, 0.012, 'glass'),
-    ...chair(815, 479, 1), ...chair(1033, 479, -1),
+
     // 펜던트: Vibia Flamingo 1510 (Ø700 × H800) / Flamingo Mini 1575 (Ø450 × H930). 제조사 규격, 갓은 얇은 원반 두 장 + 아래 검은 원통(시안 기준)
     // 본체가 단단한 봉이라 층고 2,273에서는 천장에 바짝 달아도 하단이 1510 = 1,473 / 1575 = 1,343 (식탁 위 733 / 603)
     ...([['1510', 0.35, 0.8], ['1575', 0.225, 0.93]] as const).flatMap(([v, r, h]) => {
@@ -358,7 +344,7 @@ export const PLAN: Plan = {
     ...[0, 1].map(i => cy('접시 더미', 815, 250 + i * 26, 1.71, 0.085, 0.04, 'white')),
     bx('홈바 서랍 이음', 803, 300, 1075, 300.6, 0.43, 0.008, 'frame'),
     ...[894, 985].map(x => bx('홈바 문 이음', x - 0.5, 300, x + 0.5, 300.6, 0, 0.86, 'frame')),
-    bx('홈바 하부장', 803, 231, 1075, 300, 0, 0.86, 'oak', { layer: 'counter' }),
+    bx('홈바 하부장', 803, 231, 1075, 300, 0, 0.86, 'everoak', { layer: 'counter' }),
     bx('홈바 스텐 상판', 802, 230, 1076, 302, 0.86, 0.04, 'metal', { layer: 'counter' }),
     bx('홈바 스텐 뒷턱', 803, 229.5, 1075, 231, 0.9, 0.18, 'metal', { layer: 'counter' }),
     bx('홈바 스텐 선반', 802, 236, 838, 302, 1.35, 0.012, 'metal'),
@@ -435,24 +421,33 @@ export const PLAN: Plan = {
     bx('욕조 바깥 긴 배수구', 60, 336, 200, 341, 0.001, 0.004, 'metal'),
     bx('욕실 간접등', 55, 246, 205, 249, H - 0.05, 0.015, 'led', { layer: 'led' }),
 
-    // ── 파우더룸 (12/28 1차 시안: 폭 1,700 띄움 하부장, 서랍 3열 2단, 무광 실버 상판, 한 장 거울, 간접등 3줄) ──
-    bx('파우더룸 하부장 (W 1,700, 띄움)', 46, 595, 98, 790, 0.26, 0.56, 'film'),
-    ...[660, 725].map(y => bx('서랍 세로 이음', 98, y - 0.4, 98.5, y + 0.4, 0.26, 0.56, 'frame')),
-    bx('서랍 가로 이음', 98, 595, 98.5, 790, 0.535, 0.008, 'frame'),
-    bx('파우더룸 무광 실버 상판', 46, 595, 100, 790, 0.82, 0.025, 'metal'),
-    bx('파우더룸 거울 (한 장)', 46, 595, 47.5, 772, 0.86, H - 0.94, 'mirror', { tag: 'reflect' }),
-    bx('파우더룸 측면 선반장', 46, 772, 64, 790, 0.845, H - 0.85, 'film'),
-    bx('파우더룸 얇은 선반', 46, 752, 62, 772, 1.25, 0.01, 'metal'), bx('파우더룸 얇은 선반', 46, 752, 62, 772, 1.65, 0.01, 'metal'),
-    bx('파우더룸 간접등 (상판 아래)', 97, 597, 98.5, 788, 0.805, 0.01, 'led', { layer: 'led' }),
-    bx('파우더룸 간접등 (장 아래)', 50, 597, 96, 788, 0.25, 0.008, 'led', { layer: 'led' }),
-    bx('파우더룸 간접등 (거울 위)', 48, 597, 50, 770, H - 0.06, 0.012, 'led', { layer: 'led' }),
+    // ── 파우더룸 (12/28 1차 시안: 폭 1,700 띄움 하부장, 서랍 2열 2단(확정), 무광 실버 상판, 한 장 거울, 간접등 3줄) ──
+    // 시안처럼 벽에서 벽까지 채움. 도면상 방 폭 약 1,890 (시안 표기 1,700과 차이, 실측 확인 필요)
+    bx('파우더룸 하부장 (벽 to 벽, 띄움)', 46, 573, 96, 790, 0.26, 0.56, 'film'),
+    bx('서랍 손잡이 홈', 96, 573, 96.3, 790, .26, .56, 'frame'),
+    ...[0,1].map(i => 573 + i*217/2).flatMap(z => [.26,.548].map(y =>
+      bx('파우더룸 서랍 전면', 96.3, z+.16, 98.5, z+217/2-.16, y, .268, 'film', { round: .0015 }))),
+    bx('파우더룸 무광 실버 상판', 46, 573, 100, 790, .82, .014, 'steel'),
+    // 정면은 벽 전체가 한 장 거울. 선반은 왼쪽 벽(안방·파우더룸 사이 벽) 매립 니치 안에 회색 얇은 선반 2개
+    bx('파우더룸 거울 (한 장, 정면 전체)', 46, 573, 47.5, 790, .834, H-.862, 'mirror', { tag: 'reflect' }),
+    bx('파우더룸 니치 뒷판 (깊이 약 100)', 46, 801.5, 76, 805, .834, H - .834 - .05, 'wall'),
+    ...[1.28,1.80].map(y => bx('파우더룸 니치 매립 선반', 46, 790, 76, 801.5, y, .01, 'steel')),
+    bx('파우더룸 간접등 (상판 아래)', 98.6, 574, 99.5, 789, .813, .007, 'led', { layer: 'led' }),
+    bx('파우더룸 간접등 (장 아래)', 86, 574, 88, 789, .252, .008, 'led', { layer: 'led' }),
+    bx('파우더룸 장 아래 벽 반사광', 46, 574, 46.3, 789, 0.02, .24, 'shade'),
+    bx('파우더룸 간접등 (거울 위)', 48, 573, 49, 790, H-.028, .012, 'led', { layer: 'led' }),
 
-    // ── 안방 ──
-    // 복도 붙박이장: 긴 문 2짝 · 스타일러(샌드베이지) · 긴 문 2짝. 깊이는 실측 도면 기준 (통로 약 1,120, 시안 표기는 950)
-    bx('복도 붙박이장', 222, 712, 326.5, 790, 0, H - 0.02, 'film'), bx('복도 붙박이장', 395.5, 712, 500, 790, 0, H - 0.02, 'film'),
-    bx('스타일러 (600 × 605 × 1,960, 샌드베이지)', 326.5, 713, 395.5, 786, 0, 1.96, 'sand'), bx('스타일러 조작부 띠', 326.5, 711.6, 330.5, 713, 0, 1.96, 'black'),
-    bx('스타일러 상부 마감', 326.5, 712, 395.5, 790, 1.96, H - 1.98, 'film'),
-    ...[274, 448].map(x => bx('붙박이장 문 이음', x - 0.4, 711.4, x + 0.4, 712, 0, H - 0.02, 'frame')),
+    // 도면상 통로 약 1,120 mm 유지. HTML의 950 mm는 실측 확인 전 계획치.
+    ...[222,395.5].flatMap(x => [
+      bx('복도 붙박이장', x, 714.2, x+104.5, 790, 0, H, 'film'),
+      bx('복도 도어 틈', x, 714, x+104.5, 714.2, 0, H, 'frame'),
+      ...[x,x+52.25].map(left => bx('복도 붙박이장 긴 문', left+.18, 712, left+52.07, 714, .009, H-.014, 'film', { round: .0015 })),
+    ]),
+    bx('스타일러 (600 × 605 × 1,960, 샌드베이지)', 326.5, 712, 395.5, 781.45, 0, 1.96, 'black'),
+    bx('스타일러 샌드베이지 전면', 334, 711.6, 395.1, 712, .023, 1.931, 'sand'),
+    bx('스타일러 조작부 띠', 326.8, 711.55, 334, 712, .023, 1.931, 'black'),
+    bx('스타일러 표시등', 329, 711.45, 332, 711.55, 1.895, .006, 'metal'),
+    bx('스타일러 상부 마감', 326.5, 712, 395.5, 790, 1.96, H - 1.96, 'film'),
     // 안방 붙박이장 (12/28 ALT 2): 웜 화이트 무손잡이 5짝. 창가 2짝은 낮은 천장(에어컨), 3짝은 천장까지. 위치·깊이 600은 시안 기준 추정
     bx('안방 붙박이장 (3짝, 천장까지)', 46, 806, 115, 998, 0, H - 0.02, 'film'),
     bx('안방 붙박이장 (창가 2짝, 낮은 천장)', 46, 998, 115, 1126, 0, 2.05, 'film'),
@@ -502,11 +497,11 @@ export const PLAN: Plan = {
     door('현관문', 'swing', 1208, 375, 1112, 375, { to: [1160, 300], mat: 'frame' }),
     door('중문 (고정 쪽)', 'fixed', 1108, 597, 1166, 597, { ...FULLH, style: 'gansal', bars: 'h', handle: 'none', mat: 'teak' }),
     door('중문', 'swing', 1248, 597, 1166, 597, { ...FULLH, style: 'gansal', bars: 'v', handle: 'lever', mat: 'teak', to: [1200, 520] }),
-    door('거실 욕실 문', 'swing', 1300, 712, 1300, 620, { to: [1360, 666] }),
-    door('입구방 문', 'swing', 1174, 735, 1268, 735, { to: [1220, 800] }),
-    door('서재 2 문', 'swing', 548, 575, 455, 575, { to: [500, 500] }),
-    door('안방 욕실 문', 'swing', 208, 565, 128, 565, { to: [168, 500] }),
-    door('안방 슬라이딩 도어', 'slide', 132, 797, 218, 797),
+    door('거실 욕실 문', 'swing', 1300, 712, 1300, 620, { mat: 'everoak', swingSideMat: 'white', to: [1360, 666] }),
+    door('입구방 문', 'swing', 1174, 735, 1268, 735, { mat: 'everoak', to: [1220, 800] }),
+    door('서재 2 문', 'swing', 548, 575, 455, 575, { mat: 'everoak', to: [500, 500] }),
+    door('안방 욕실 문', 'swing', 208, 565, 128, 565, { mat: 'everoak', swingSideMat: 'white', to: [168, 500] }),
+    door('안방 슬라이딩 도어', 'slide', 132, 797, 218, 797, { mat: 'everoak' }),
     door('다용도실 문', 'swing', 217, 150, 217, 215, { to: [150, 182] }),
     door('발코니 문', 'swing', 762, 185, 762, 95, { to: [700, 140] }),
     // 거실 도어 ALT 1~5
@@ -523,7 +518,7 @@ export const PLAN: Plan = {
       [705, 352], [705, 546], [848, 352], [1028, 352], [848, 546], [1028, 546], [705, 160],
       ...prepLights, [145, 172], [145, 192],
       [270, 400], [507, 400], [270, 518], [507, 518], [131, 320], [100, 415], [100, 515],
-      [82, 675], [82, 695], [167, 855], [167, 955], [167, 1055], [328, 1245],
+      [109, 643], [109, 738], [167, 855], [167, 955], [167, 1055], [328, 1245],
       [1174, 462], [1174, 510], [1347, 490], [1438, 536], [1420, 678],
       [1217, 865], [1435, 865], [1217, 1075], [1435, 1075], [830, 103]] as [number, number][]).map(([x, y]) => P2(x, y)),
     lamps: [
@@ -569,12 +564,13 @@ export const PLAN: Plan = {
     prep: { label: '조리대', cam: [X(598), 1.46, Z(130)], target: [X(362), 1.17, Z(273)] },
     living: { label: '거실 TV벽', cam: [X(1090), 1.5, Z(960)], target: [X(569), 1.15, Z(955)] },
     kitchen: { label: '주방 쪽', cam: [X(880), 1.5, Z(1130)], target: [X(860), 1.1, Z(300)] },
+    dining: { label: '다이닝', cam: [X(914), 1.12, Z(865)], target: [X(924), 1.05, Z(479)] },
     bar: { label: '홈바', cam: [X(925), 1.45, Z(726)], target: [X(925), 1.24, Z(230)] },
-    powder: { label: '파우더룸', cam: [X(420), 1.4, Z(650)], target: [X(46), 1.1, Z(700)] },
+    powder: { label: '파우더룸', cam: [X(220), 1.14, Z(690)], target: [X(46), 1.14, Z(690)] },
     master: { label: '안방', cam: [X(90), 1.9, Z(830)], target: [X(480), 0.5, Z(1040)] },
     laundry: { label: '세탁실', cam: [X(600), 1.5, Z(150)], target: [X(930), 0.95, Z(140)] },
-    sofa: { label: '소파에 앉아서', cam: [X(1075), 0.98, Z(955)], target: [X(595), 0.98, Z(955)] },
-    hall: { label: '복도', cam: [X(555), 1.5, Z(650)], target: [X(60), 1.1, Z(700)] },
+    sofa: { label: '소파에 앉아서', cam: [X(1075), 0.98, Z(955)], target: [X(595), 0.98, Z(794)] },
+    hall: { label: '복도', cam: [X(535), 1.25, Z(607)], target: [X(60), 1.25, Z(711)] },
     bath: { label: '안방 욕실', cam: [X(190), 1.5, Z(545)], target: [X(60), 0.9, Z(330)] },
     bath2: { label: '공용 욕실', cam: [X(1320), 1.5, Z(700)], target: [X(1430), 0.9, Z(480)] },
     entry: { label: '입구방', cam: [X(1185), 1.5, Z(840)], target: [X(1480), 0.9, Z(1160)] },
