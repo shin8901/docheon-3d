@@ -17,6 +17,7 @@ assert.equal(PLAN.parts.filter(p=>p.name.startsWith('중문 옆 벽 마감')).le
 assert.equal(PLAN.rooms.find(r=>r.name==='현관').floor, 'entry', 'entrance floor is LT IVORY');
 for (const n of ['다용도실','발코니 (세탁)','안방 발코니']) assert.equal(PLAN.rooms.find(r=>r.name===n).floor, 'service', n + ' floor is POS IVORY');
 assert.equal(options.film.initial,'mikado');
+assert.equal(options.floor.initial,'classy'); assert.deepEqual(options.floor.choices.map(c=>c.v), ['classy','elliot']);
 for(const view of ['sofa','cabinet','bar','prep']) assert(PLAN.views[view]);
 console.log('OK: TV wall without stone base, sliding fabric-glass 중문, upper cabinets, films and camera presets');
 

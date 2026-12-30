@@ -741,6 +741,10 @@ export const PLAN: Plan = {
       { v: '4', label: 'ALT 4 · 좌 매립 손잡이 / 우 슬라이딩 간살' },
       { v: '5', label: 'ALT 5 · 좌 매립 손잡이 / 우 양방향 간살' },
     ] },
+    { id: 'floor', label: '마루', initial: 'classy', choices: [
+      { v: 'classy', label: '지복득 바람 18 A18001 클래시 오크 (190 × 1,900)' },
+      { v: 'elliot', label: '구정 블론테 엘리엇 오크 (230 × 2,420)' },
+    ] },
     { id: 'upper', label: '홈바 상부장', initial: '1', choices: [
       { v: '1', label: '간살 도어' }, { v: '2', label: '우드 + 노브' },
     ] },

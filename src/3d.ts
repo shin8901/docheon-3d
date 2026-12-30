@@ -1,4 +1,4 @@
-import { finishes, floorSize, ensuiteTiles, bathTiles, entryTile, serviceTile } from './finishes';
+import { finishes, floorSize, classySize, ensuiteTiles, bathTiles, entryTile, serviceTile } from './finishes';
 import { wishbone } from './ch24';
 import lightingCircuit from './drawings/lighting-circuit.jpg';
 import outletPlan from './drawings/outlet-plan.jpg';
@@ -172,17 +172,26 @@ const MATS: Record<MatKey, THREE.MeshStandardMaterial> = {
 
 /** 바닥: 방 크기에 맞춰 실제 판 폭(마루 190mm, 타일 600각)으로 반복 */
 const tileTex = tex(512, tiles);
+// 마루: 지복득 A18001 클래시 오크(기본) / 구정 블론테 엘리엇 오크(선택). 판 크기가 달라 반복을 다시 잡는다
+const woodFloors: { m: THREE.MeshStandardMaterial; w: number; d: number; x: number; z: number }[] = [];
+function woodMap(v: string, w: number, d: number, x: number, z: number) {
+  const [src, size] = v === 'elliot' ? [finishes.floor, floorSize] : [finishes.classy, classySize];
+  const t = src.clone(); t.needsUpdate = true;
+  t.repeat.set(w / size[0], d / size[1]); t.offset.set(x * t.repeat.x / w, -z * t.repeat.y / d);
+  return t;
+}
 const ensuiteFloor: THREE.MeshStandardMaterial[] = [], bathFloor: THREE.MeshStandardMaterial[] = [];
 const ensuiteFloorMat = (t: THREE.Texture) => new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: .3, roughness: .85 });
 function floorMaterial(kind: Room['floor'], w: number, d: number, x: number, z: number): THREE.MeshStandardMaterial {
-  const t = (kind === 'wood' ? finishes.floor : kind === 'vien' ? ensuiteTiles.vien.floor : kind === 'bath2' ? bathTiles.storm.floor : kind === 'entry' ? entryTile : kind === 'service' ? serviceTile : tileTex).clone();
+  if (kind === 'wood') { const m = new THREE.MeshStandardMaterial({ map: woodMap('classy', w, d, x, z), roughness: .62 }); woodFloors.push({ m, w, d, x, z }); return m; }
+  const t = (kind === 'vien' ? ensuiteTiles.vien.floor : kind === 'bath2' ? bathTiles.storm.floor : kind === 'entry' ? entryTile : kind === 'service' ? serviceTile : tileTex).clone();
   t.needsUpdate = true;
-  if (kind === 'wood') t.repeat.set(w / floorSize[0], d / floorSize[1]); else if (kind === 'entry') t.repeat.set(w / 1.2, d / 0.6); else t.repeat.set(w / 0.6, d / 0.6);
+  if (kind === 'entry') t.repeat.set(w / 1.2, d / 0.6); else t.repeat.set(w / 0.6, d / 0.6);
   t.offset.set(x * t.repeat.x / w, -z * t.repeat.y / d);
   if (kind === 'vien') { const m = ensuiteFloorMat(t); ensuiteFloor.push(m); return m; }
   if (kind === 'bath2') { const m = ensuiteFloorMat(t); bathFloor.push(m); return m; }
   if (kind === 'entry' || kind === 'service') return ensuiteFloorMat(t);   // 무광 석재 질감, 옵션으로 교체
-  return new THREE.MeshStandardMaterial({ map: t, roughness: kind === 'wood' ? .62 : 0.35 });
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.35 });
 }
 
 // ── 씬 ───────────────────────────────────────────────────────
@@ -273,6 +282,7 @@ function setOption(g: string, v: string) {
     MATS.b2pt.map = MATS.b2pt.bumpMap = set.point; MATS.b2pt.needsUpdate = true;
     swapFloor(bathFloor, set.floor);
   }
+  if (g === 'floor') for (const f of woodFloors) { f.m.map = woodMap(v, f.w, f.d, f.x, f.z); f.m.needsUpdate = true; }
   if (g === 'film') MATS.film.color.set(v === 'mikado' ? '#EAE0D6' : v === 'fog' ? '#E4DAD0' : '#F1E9D6');
   for (const [key, grp] of optGroups) if (key.startsWith(g + ':')) grp.visible = key === `${g}:${v}`;
 }

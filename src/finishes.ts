@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import elliot from './finishes/elliot.jpg';
+import classy from './finishes/jibokdeuk-a18001.jpg';
 import wagner from './finishes/wagner-2012-4.jpg';
 import everoak from './finishes/everoak.jpg';
 import vienBase from './finishes/vien-snow-600x1200.jpg';
@@ -25,8 +26,8 @@ async function decode(url: string) {
   return image;
 }
 
-const [floor, wall, film, vBase, vPt, vFloor, iBase, iGv, iFloor, aBase, aGv, aFloor, sPt, sFloor, tPt, tFloor, ltIv, posIv] = await Promise.all(
-  [elliot, wagner, everoak, vienBase, vienPt, vienFloor, ivoryBase, ivoryGv, ivoryFloor, ashBase, ashGv, ashFloor, stormPt, stormFloor, steelPt, steelFloor, ltIvory, posIvory].map(decode));
+const [floor, classyImg, wall, film, vBase, vPt, vFloor, iBase, iGv, iFloor, aBase, aGv, aFloor, sPt, sFloor, tPt, tFloor, ltIv, posIv] = await Promise.all(
+  [elliot, classy, wagner, everoak, vienBase, vienPt, vienFloor, ivoryBase, ivoryGv, ivoryFloor, ashBase, ashGv, ashFloor, stormPt, stormFloor, steelPt, steelFloor, ltIvory, posIvory].map(decode));
 
 // The manufacturer's square preview contains 14 rows with 1/4-board offsets.
 // Use one joint-free stretch per row, then stagger seven lanes of two boards.
@@ -53,6 +54,36 @@ function boards() {
       g.fillStyle = 'rgba(75,52,31,.30)';
       g.fillRect(x,y,length,.55);
       g.fillRect(x,y,.55,width);
+    }
+  }
+  return c;
+}
+
+/** 지복득 마루 바람 18 A18001 CLASSY OAK: 판 190 × 1,900 (사이트 규격 14 × 190 × 1,900).
+ *  견본 사진(세로결) 한 장에서 판마다 다른 구간을 잘라 8줄 × 2판으로 엇갈려 깐다 */
+const cLanes = 8, cWidth = 96, cLength = 960;
+export const classySize = [cLanes * .19, 2 * 1.9] as const;
+function classyBoards() {
+  const c = document.createElement('canvas');
+  c.width = cLanes * cWidth; c.height = 2 * cLength;
+  const g = c.getContext('2d')!, src = classyImg, cw = 300;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let lane = 0; lane < cLanes; lane++) {
+    const x = lane * cWidth, start = ([0, .55, .2, .8, .35, .65, .1, .45][lane]) * cLength;
+    // 한 줄에 두 판. 2판 주기로 위·아래에 같은 판을 다시 그려 텍스처 반복 경계에서도 이어진다
+    for (let j = 0; j < 2; j++) {
+      const sx = Math.floor(rnd() * (src.width - cw)), flip = rnd() < .5;
+      const tone = `rgba(${rnd() < .5 ? '255,248,235' : '90,62,35'},${(rnd() * .06).toFixed(3)})`;   // 판마다 미세한 톤 차
+      for (const y of [start + j * cLength - 2 * cLength, start + j * cLength]) {
+        if (y + cLength <= 0 || y >= c.height) continue;
+        g.save();
+        if (flip) { g.translate(0, 2 * y + cLength); g.scale(1, -1); }
+        g.drawImage(src, sx, 0, cw, src.height, x, y, cWidth, cLength);
+        g.restore();
+        g.fillStyle = tone; g.fillRect(x, y, cWidth, cLength);
+        g.fillStyle = 'rgba(75,52,31,.30)';
+        g.fillRect(x, y, cWidth, .6); g.fillRect(x, y, .6, cLength);
+      }
     }
   }
   return c;
@@ -89,6 +120,7 @@ const tileSet = (base: HTMLImageElement | HTMLCanvasElement, point: HTMLImageEle
 // Swatch coverage and relief are estimates. The photos contain no height data.
 export const finishes = {
   floor: sample(boards()),
+  classy: sample(classyBoards()),
   wall: sample(wall, .28),
   film: sample(film, 1.22),
   // 신성그룹 VIEN SNOW (중국산 포쉐린, 600×1200 · 600×600). 벽은 세로 시공
