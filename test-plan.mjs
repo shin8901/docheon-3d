@@ -98,6 +98,10 @@ assert(PLAN.parts.some(p=>p.name.startsWith('욕실 세로 간접등 (거울 기
     const c = f(`펜던트 캐노피 (Ø${v === '1510' ? 160 : 100})`); assert(top <= c.p[1] - c.h/2 + 1e-9 && (c.p[1] + c.h/2) - (rod.p[1] - rod.h/2) <= 2.0, `Flamingo ${v} hangs below its canopy, max 2,000`);
   }
   { const b = f('플라멩고 1575 봉'), gap = (b.p[1]-b.h/2) - 0.74; assert(gap >= 0.7 && gap <= 0.8, '1575 bottom 700-800 above the table'); }
+  assert.equal(options.pendant.initial, 'dama'); assert.deepEqual(options.pendant.choices.map(c=>c.v), ['dama','lamina','1510','1575','none']);
+  { const bar = f('라미나 85 하단 LED 바'); assert(Math.abs(bar.p[1]-bar.r - 1.54) < 1e-6 && Math.abs(bar.h-0.987)<1e-9, 'Lamina 85 bar Ø19 × 987, 800 above the table'); }
+  { const sh = f('다마 3235 원통 갓'); assert(Math.abs(sh.r-0.225)<1e-9 && Math.abs(sh.h-0.11)<1e-9 && Math.abs(sh.p[1]-sh.h/2-1.5)<1e-9, 'Dama 3235 Ø450 × 110, bottom 1,500'); }
+  assert(PLAN.parts.filter(p=>p.opt?.g==='pendant').every(p=>['dama','lamina','1510','1575'].includes(p.opt.v)), 'every pendant part belongs to an option');
   { const b = f('플라멩고 1510 봉'), gap = (b.p[1]-b.h/2) - 0.74; assert(gap >= 0.69, '1510 as close to 700 above the table as the ceiling allows'); }
   const oven = f('빌트인 오븐'), wall = PLAN.walls.find(w=>w.name.startsWith('조리 공간·통로 사이 벽'));
   assert(oven.p[0] - oven.s[0]/2 >= wall.from[0] + wall.t/2 - 1e-6, 'oven sits outside the cooking-space wall, not cut by it');

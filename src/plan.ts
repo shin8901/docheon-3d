@@ -384,6 +384,43 @@ export const PLAN: Plan = {
         cy(`플라멩고 ${v} 스폿`, x + 0.012 * S, z, at((spot[0] + spot[1]) / 2), 0.0225, spot[1] - spot[0], 'black', { opt }),
       ];
     }),
+    // 펜던트 Santa & Cole Lámina 85 (LAMPC01, 공식 데이터시트 4쪽): 천장 고정대 480 × 35 × 55, 와이어 간격 861, 반사판(곡면) 875 × 300,
+    //  하단 바 Ø19 × 987, 반사판 위 ~ 하단 바 밑 143. 하단은 상판 위 800(가이드) → 바닥에서 1,540. 바는 식탁 짧은 쪽(1,130, 동서)과 평행
+    ...(() => {
+      const opt = { g: 'pendant', v: 'lamina' }, x = 924, z = 479, bot = 0.74 + 0.8, crown = bot + 0.143, sag = 0.04, R = (0.15 ** 2 + sag ** 2) / (2 * sag);
+      const half = 0.861 / 2 * S, n = 7, phi = Math.asin(0.15 / R);
+      return [
+        bx('라미나 85 천장 고정대 (480 × 55)', x - 0.24 * S, z - 0.0175 * S, x + 0.24 * S, z + 0.0175 * S, H - 0.055, 0.055, 'black', { opt, round: 0.004 }),
+        bx('라미나 85 천장 연결선', x - half, z - 0.002 * S, x + half, z + 0.002 * S, H - 0.012, 0.004, 'black', { opt }),
+        ...[-1, 1].map(k => bx('라미나 85 와이어 고정 블록', x + k * half - 0.007 * S, z - 0.007 * S, x + k * half + 0.007 * S, z + 0.007 * S, H - 0.016, 0.016, 'black', { opt })),
+        ...[-1, 1].map(k => cy('라미나 85 매달기 와이어', x + k * half, z, (H - 0.016 + crown) / 2, 0.0008, H - 0.016 - crown, 'frame', { opt })),
+        // 곡면 반사판: 옆에서 보면 ⌒ (현 300, 처짐 약 40). 얇은 판 7장으로 근사, 아랫면이 빛을 받는다
+        ...Array.from({ length: n }, (_, i) => {
+          const t = -phi + (2 * phi) * (i + 0.5) / n, w = 2 * R * Math.sin(phi / n) + 0.002;
+          const zc = z + R * Math.sin(t) * S, yc = crown - R * (1 - Math.cos(t));
+          return bx('라미나 85 곡면 반사판 (875 × 300)', x - 0.4375 * S, zc - w / 2 * S, x + 0.4375 * S, zc + w / 2 * S, yc - 0.002, 0.004, 'shade', { opt, rot: [t, 0, 0] });
+        }),
+        cy('라미나 85 반사판 ~ 바 연결대', x, z, (crown - 0.004 + bot + 0.019) / 2, 0.004, crown - 0.004 - bot - 0.019, 'black', { opt }),
+        cy('라미나 85 하단 LED 바 (Ø19 × 987)', x, z, bot + 0.0095, 0.0095, 0.987, 'black', { opt, rot: [0, 0, Math.PI / 2] }),
+      ];
+    })(),
+    // 펜던트 Vibia Dama 3235 (판매처 규격 Ø450 × 갓 H110, 본체 H 약 270, 케이블 최대 2,000): 원통 갓(밝은 베이지 패브릭),
+    //  위 검은 지지대가 세 갈래로 갓을 잡는다. 하단은 식탁 위 약 760(설치 권장 700-800) → 바닥에서 1,500
+    ...(() => {
+      const opt = { g: 'pendant', v: 'dama' }, x = 924, z = 479, bot = 1.5, shadeH = 0.11, armTop = bot + shadeH + 0.05, stemTop = bot + 0.27;
+      const reach = 0.09, drop = armTop - (bot + shadeH), L = Math.hypot(reach, drop), tilt = Math.atan2(drop, reach);
+      return [
+        cy('다마 캐노피 (Ø120)', x, z, H - 0.0125, 0.06, 0.025, 'black', { opt }),
+        cy('다마 전원 케이블', x, z, (H - 0.025 + stemTop) / 2, 0.002, H - 0.025 - stemTop, 'black', { opt }),
+        cy('다마 지지대 기둥', x, z, (stemTop + armTop) / 2, 0.006, stemTop - armTop, 'black', { opt, r2: 0.004 }),
+        ...[0, 1, 2].map(i => {
+          const a = Math.PI / 2 + i * 2 * Math.PI / 3, mx = x + Math.cos(a) * reach / 2 * S, mz = z - Math.sin(a) * reach / 2 * S;
+          return bx('다마 지지대 팔 (세 갈래)', mx - L / 2 * S, mz - 0.004 * S, mx + L / 2 * S, mz + 0.004 * S, armTop - drop / 2 - 0.004, 0.008, 'black', { opt, rot: [0, a, -tilt] });
+        }),
+        cy('다마 3235 원통 갓 (Ø450 × 110)', x, z, bot + shadeH / 2, 0.225, shadeH, 'shade', { opt }),
+        cy('다마 갓 위 테두리', x, z, bot + shadeH - 0.0015, 0.2265, 0.003, 'black', { opt }),
+      ];
+    })(),
     // 브레빌 오라클 터치 BES990 (공식 홈페이지 41.2 × 38.7 × 36.5 cm, 브러시드 스테인리스). 정면 사진 기준 구성:
     // 아래 받침·드립 트레이, 위 헤드(가운데 터치스크린 · 왼쪽 전원 노브), 사이 열린 추출부(왼쪽 그라인딩·탬핑 거치대, 가운데 그룹헤드, 오른쪽 자동 스팀 완드), 위 원두 호퍼
     bx('커피 머신 브레빌 오라클 터치 BES990 받침 (412 × 387 × 365)', 849, 238, 896, 282.4, 0.9, 0.07, 'steel', { round: 0.008 }),
@@ -785,9 +822,12 @@ export const PLAN: Plan = {
     { id: 'bathTile', label: '공용 욕실 타일 (신성그룹, 벽 PT · 바닥 기본)', initial: 'storm', choices: [
       { v: 'storm', label: 'VIEN STORM' }, { v: 'steel', label: 'VIEN STEEL' },
     ] },
-    { id: 'pendant', label: '식탁 펜던트 (비비아 플라멩고)', initial: '1510', choices: [
-      { v: '1510', label: '1510 · Ø700 × H800 (하단 1,438)' }, { v: '1575', label: '1575 미니 코리아 커스텀 · Ø450 × H600 (하단 1,500)' }, { v: 'none', label: '없음' },
+    { id: 'pendant', label: '식탁 펜던트', initial: 'dama', choices: [
+      { v: 'dama', label: '비비아 다마 3235 · Ø450 × H110 (하단 1,500)' },
+      { v: 'lamina', label: '산타앤콜 라미나 85 · 875 × 300 (하단 1,540, 식탁 위 800)' },
+      { v: '1510', label: '비비아 플라멩고 1510 · Ø700 × H800 (하단 1,438)' }, { v: '1575', label: '비비아 플라멩고 1575 미니 코리아 커스텀 · Ø450 × H600 (하단 1,500)' }, { v: 'none', label: '없음' },
     ] },
+
   ],
   views: {
     all: { label: '전체', cam: [X(1150), 15, Z(2250)], target: [X(765), 0, Z(760)] },
