@@ -404,21 +404,22 @@ export const PLAN: Plan = {
         cy('라미나 85 하단 LED 바 (Ø19 × 987)', x, z, bot + 0.0095, 0.0095, 0.987, 'black', { opt, rot: [0, 0, Math.PI / 2] }),
       ];
     })(),
-    // 펜던트 Vibia Dama 3235 (판매처 규격 Ø450 × 갓 H110, 본체 H 약 270, 케이블 최대 2,000): 원통 갓(밝은 베이지 패브릭),
-    //  위 검은 지지대가 세 갈래로 갓을 잡는다. 하단은 식탁 위 약 760(설치 권장 700-800) → 바닥에서 1,500
+    // 펜던트 Vibia Dama 3235 — 비비아 공식 페이지(모델 3235 스케치·기술 정보): 갓 아래 Ø450 × 높이 110(위가 살짝 좁은 원통, 양피지),
+    //  갓 밑 ~ 지지대 꼭대기 270, 천장 ~ 하단 최대 2,000, 표면형 캐노피 Ø173. 갓 위 알루미늄 링을 세 갈래 검은 지지대가 잡는다.
+    //  지지대 갈래 폭·높이는 스케치 비율(갈래 끝 반경 약 95, 갓 위 ~ 갈래 모임 약 85). 하단은 식탁 위 약 760(설치 권장 700-800) → 1,500
     ...(() => {
-      const opt = { g: 'pendant', v: 'dama' }, x = 924, z = 479, bot = 1.5, shadeH = 0.11, armTop = bot + shadeH + 0.05, stemTop = bot + 0.27;
-      const reach = 0.09, drop = armTop - (bot + shadeH), L = Math.hypot(reach, drop), tilt = Math.atan2(drop, reach);
+      const opt = { g: 'pendant', v: 'dama' }, x = 924, z = 479, bot = 1.5, shadeH = 0.11, shadeTop = bot + shadeH, armTop = shadeTop + 0.085, stemTop = bot + 0.27;
+      const reach = 0.095, drop = armTop - shadeTop, L = Math.hypot(reach, drop), tilt = Math.atan2(drop, reach), canH = 0.03;
       return [
-        cy('다마 캐노피 (Ø120)', x, z, H - 0.0125, 0.06, 0.025, 'black', { opt }),
-        cy('다마 전원 케이블', x, z, (H - 0.025 + stemTop) / 2, 0.002, H - 0.025 - stemTop, 'black', { opt }),
-        cy('다마 지지대 기둥', x, z, (stemTop + armTop) / 2, 0.006, stemTop - armTop, 'black', { opt, r2: 0.004 }),
+        cy('다마 표면형 캐노피 (Ø173)', x, z, H - canH / 2, 0.0865, canH, 'black', { opt }),
+        cy('다마 전원 케이블 (초극세)', x, z, (H - canH + stemTop) / 2, 0.0012, H - canH - stemTop, 'black', { opt }),
+        cy('다마 지지대 기둥', x, z, (stemTop + armTop) / 2, 0.007, stemTop - armTop, 'black', { opt, r2: 0.0035 }),
         ...[0, 1, 2].map(i => {
           const a = Math.PI / 2 + i * 2 * Math.PI / 3, mx = x + Math.cos(a) * reach / 2 * S, mz = z - Math.sin(a) * reach / 2 * S;
           return bx('다마 지지대 팔 (세 갈래)', mx - L / 2 * S, mz - 0.004 * S, mx + L / 2 * S, mz + 0.004 * S, armTop - drop / 2 - 0.004, 0.008, 'black', { opt, rot: [0, a, -tilt] });
         }),
-        cy('다마 3235 원통 갓 (Ø450 × 110)', x, z, bot + shadeH / 2, 0.225, shadeH, 'shade', { opt }),
-        cy('다마 갓 위 테두리', x, z, bot + shadeH - 0.0015, 0.2265, 0.003, 'black', { opt }),
+        cy('다마 3235 갓 (아래 Ø450 · 위 Ø420 × 110, 양피지)', x, z, bot + shadeH / 2, 0.225, shadeH, 'shade', { opt, r2: 0.21 }),
+        cy('다마 갓 위 알루미늄 링', x, z, shadeTop - 0.001, 0.211, 0.002, 'black', { opt }),
       ];
     })(),
     // 브레빌 오라클 터치 BES990 (공식 홈페이지 41.2 × 38.7 × 36.5 cm, 브러시드 스테인리스). 정면 사진 기준 구성:
@@ -823,7 +824,7 @@ export const PLAN: Plan = {
       { v: 'storm', label: 'VIEN STORM' }, { v: 'steel', label: 'VIEN STEEL' },
     ] },
     { id: 'pendant', label: '식탁 펜던트', initial: 'dama', choices: [
-      { v: 'dama', label: '비비아 다마 3235 · Ø450 × H110 (하단 1,500)' },
+      { v: 'dama', label: '비비아 다마 3235 · Ø450 × 갓 110 · 본체 270 (하단 1,500)' },
       { v: 'lamina', label: '산타앤콜 라미나 85 · 875 × 300 (하단 1,540, 식탁 위 800)' },
       { v: '1510', label: '비비아 플라멩고 1510 · Ø700 × H800 (하단 1,438)' }, { v: '1575', label: '비비아 플라멩고 1575 미니 코리아 커스텀 · Ø450 × H600 (하단 1,500)' }, { v: 'none', label: '없음' },
     ] },

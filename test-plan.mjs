@@ -100,7 +100,7 @@ assert(PLAN.parts.some(p=>p.name.startsWith('욕실 세로 간접등 (거울 기
   { const b = f('플라멩고 1575 봉'), gap = (b.p[1]-b.h/2) - 0.74; assert(gap >= 0.7 && gap <= 0.8, '1575 bottom 700-800 above the table'); }
   assert.equal(options.pendant.initial, 'dama'); assert.deepEqual(options.pendant.choices.map(c=>c.v), ['dama','lamina','1510','1575','none']);
   { const bar = f('라미나 85 하단 LED 바'); assert(Math.abs(bar.p[1]-bar.r - 1.54) < 1e-6 && Math.abs(bar.h-0.987)<1e-9, 'Lamina 85 bar Ø19 × 987, 800 above the table'); }
-  { const sh = f('다마 3235 원통 갓'); assert(Math.abs(sh.r-0.225)<1e-9 && Math.abs(sh.h-0.11)<1e-9 && Math.abs(sh.p[1]-sh.h/2-1.5)<1e-9, 'Dama 3235 Ø450 × 110, bottom 1,500'); }
+  { const sh = f('다마 3235 갓'), st = f('다마 지지대 기둥'); assert(Math.abs(st.p[1]+st.h/2 - (sh.p[1]-sh.h/2) - 0.27) < 1e-9, 'Dama body 270 (official sketch)'); assert(Math.abs(sh.r-0.225)<1e-9 && Math.abs(sh.h-0.11)<1e-9 && Math.abs(sh.p[1]-sh.h/2-1.5)<1e-9, 'Dama 3235 Ø450 × 110, bottom 1,500'); }
   assert(PLAN.parts.filter(p=>p.opt?.g==='pendant').every(p=>['dama','lamina','1510','1575'].includes(p.opt.v)), 'every pendant part belongs to an option');
   { const b = f('플라멩고 1510 봉'), gap = (b.p[1]-b.h/2) - 0.74; assert(gap >= 0.69, '1510 as close to 700 above the table as the ceiling allows'); }
   const oven = f('빌트인 오븐'), wall = PLAN.walls.find(w=>w.name.startsWith('조리 공간·통로 사이 벽'));
